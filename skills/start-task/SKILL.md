@@ -66,8 +66,8 @@ via git notes instead of committed files.
 ## Workflow boundary
 
 Approval to implement authorizes implementation and task-local verification
-(tests, builds, and the quick functional check), not an independent review
-or additional workflow gates.
+(tests, builds, `casefile check`, and the quick functional check), not an
+independent review or additional workflow gates.
 
 After implementation, report the result and offer `/wrap-up N`. Do not
 automatically invoke `/review`, start a reviewer subagent, run `/cs`, or
@@ -349,6 +349,10 @@ only what the user approves, however important a finding looks.
    where size drift shows, before `/wrap-up`. Focus on behavior and
    architectural relationships; leave the full file-by-file account
    to the wrap-up log.
+
+   Run `casefile check` before reporting and include its result in
+   the verification lines. A failing check is unfinished work, not
+   an open point.
 
    Include **Quick functional check** in at most two sentences:
    the actual copyable command or concrete UI steps and the expected

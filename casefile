@@ -451,6 +451,37 @@ def cmd_search(ctx, args):
         print("no matches")
 
 
+def cmd_check(ctx, args):
+    """Run every *.sh in <doc-root>/checks from the repository root.
+    A check passes with exit 0; its output names the violations."""
+    if ctx.mode == "casefile":
+        ctx.require_casefile()
+    _, top = git("rev-parse", "--show-toplevel")
+    # doc_root is repo-relative in home mode and absolute in casefile
+    # mode; joining it onto the top-level resolves both.
+    checks_dir = Path(top) / ctx.doc_root / "checks"
+    scripts = sorted(checks_dir.glob("*.sh"))
+    if not scripts:
+        print(f"no checks in {checks_dir}")
+        return
+    failed = 0
+    for script in scripts:
+        r = subprocess.run(
+            ["sh", str(script)], cwd=top, text=True,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            encoding="utf-8", errors="replace",
+        )
+        if r.returncode == 0:
+            print(f"ok    {script.name}")
+            continue
+        failed += 1
+        print(f"FAIL  {script.name}")
+        for line in (r.stdout or "").splitlines():
+            print(f"  {line}")
+    if failed:
+        die(f"{failed} of {len(scripts)} checks failed")
+
+
 def tilde(path):
     """Home-relative form for log lines: published logs must not leak
     absolute home paths; copy_sessions expanduser()s them back."""
@@ -683,6 +714,11 @@ def main():
     s.add_argument("--all", action="store_true",
                    help="search the whole casefile, not just this project")
     s.set_defaults(fn=cmd_search)
+
+    s = sub.add_parser("check",
+                       help="run the project's check scripts "
+                            "(<doc-root>/checks/*.sh) from the repo root")
+    s.set_defaults(fn=cmd_check)
 
     s = sub.add_parser("session",
                        help="print log-ready lines for the current "

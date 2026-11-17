@@ -178,4 +178,33 @@ echo "$out" | grep -q 'Summary of the squashed feature' \
   || fail 'squash: why did not read the summary content'
 pass 'squash: named log + explicit SHA from feature scope, retry, backup, why on main'
 
+# ── fixture 4: check scripts are project-wide, in both modes ─────────
+cd "$S/repo"
+cf check | grep -q 'no checks' \
+  || fail 'check: a project without checks must say so and pass'
+checks="$HOME/casefile/acme/demo/checks"
+mkdir -p "$checks" sub
+printf 'test -f f.txt\n' > "$checks/has-f.sh"
+(cd sub && cf check) | grep -q 'ok    has-f.sh' \
+  || fail 'check: scripts must run from the repository root'
+printf 'echo "f.txt:1: forbidden"\nexit 1\n' > "$checks/never.sh"
+st=0; out="$(cf check 2>&1)" || st=$?
+[ "$st" -eq 1 ] || fail 'check: a failing script must exit 1'
+echo "$out" | grep -q 'ok    has-f.sh' \
+  || fail "check: a failure must not hide passing scripts: $out"
+echo "$out" | grep -q 'f.txt:1: forbidden' \
+  || fail "check: a failing script's output must be shown: $out"
+git checkout -q feat/squash-demo
+st=0; cf check >/dev/null 2>&1 || st=$?
+[ "$st" -eq 1 ] || fail 'check: casefile-mode checks must apply on every branch'
+git checkout -q main
+pass 'check: casefile mode runs private scripts from the repo root, on every branch'
+
+cd "$S/repo2"
+mkdir -p docs/checks
+printf 'test -f code.txt\n' > docs/checks/has-code.sh
+cf check | grep -q 'ok    has-code.sh' \
+  || fail 'check: home mode must run docs/checks'
+pass 'check: home mode runs docs/checks'
+
 echo 'all tests passed'

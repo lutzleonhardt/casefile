@@ -241,6 +241,39 @@ session-contribution, placed before the lines added by
 that session. Keeps the log readable without introducing
 a new top-level Session heading.
 
+## Corrections and checks — ask before writing
+
+A mistake that a review or the user corrected in this task should
+not come back. Where a script can detect it, the script guards it
+from now on: `casefile check` runs every `<doc-root>/checks/*.sh`
+from the repository root, for every scope of the project.
+
+For each correction this session knows of (Key Decisions says what
+counts), before writing the log — no corrections, no question:
+
+1. Search earlier corrections in every scope:
+   `rg -n -A 2 'Correction:' <doc-root>/work/*/task-log/` — the
+   outcome may sit on a continuation line.
+2. Ask the user once per correction whether a check script should
+   guard it, and name how often the same mistake was seen before.
+   Recommend deferring a first occurrence and creating the check
+   from the second. Do not ask again when an earlier line for the
+   same mistake says `no check:`.
+3. On yes, write `<doc-root>/checks/<name>.sh`: exit 0 passes,
+   anything else fails, and its output names the violations as
+   `file:line: message`. Its first comment line names this log.
+   If older code would fail it, limit it to files changed against
+   the base branch.
+4. Prove it both ways before keeping it: reintroduce the mistake
+   and see `casefile check` fail, restore the fix and see it pass.
+   Record both runs in Test Evidence.
+
+Only scripts are created here. A guard that belongs in the project's
+own tooling — a lint rule, a type, a test — is recorded as
+`check: deferred` and added to Open Issues. In home mode the script
+is listed in Files Modified; in casefile mode it lives in the
+casefile and never enters the current repository.
+
 ## Base summary structure (always):
 
 ### Task
@@ -291,6 +324,12 @@ itself lives where the next agent will read it — as a one-line
 comment at the code spot when the decline concerns one, or as one
 line in the project's CLAUDE.md when it rests on an app-wide property.
 
+A review finding or user correction that was accepted and fixed is
+recorded as `Correction: <source> — <what was wrong> — <why> —
+<outcome>`, with `<outcome>` one of `check: checks/<name>.sh`,
+`check: deferred`, or `no check: <reason>` (see Corrections and
+checks). Trivia — a typo, a formatting slip — is not a correction.
+
 ### Review Focus
 Compact map for human review. Do not repeat the diff.
 Each bullet must be filled with concrete content or the
@@ -316,6 +355,7 @@ literal word `None`.
 ### Test Evidence
 What was tested and how. Include:
 - Test commands run and their output
+- `casefile check` on the final code: its result, or `no checks`
 - Manual verification steps taken
 - Screenshots or log snippets if relevant
 - Temporary probes: a probe answers a question once and must be
