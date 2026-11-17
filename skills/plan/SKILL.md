@@ -149,6 +149,16 @@ migrate them into the scoped work root first.
 - **Size target (orientation, not rule):** completable in one
   sitting, rarely more than a few hours and ~10 files. Legacy-heavy
   touchpoints may exceed this — flag it when they do.
+- **Shared-knowledge probe.** For each task, name every fact it
+  needs that another package already owns — a vocabulary, a provider
+  table, a per-tool rule, a parser. A task that would copy such a
+  fact is two tasks: the extraction into the owning package first,
+  the consumer after it. Copying now and extracting under review
+  doubles the task's commit count.
+- **Read the branch's own history before sizing.** Run
+  `git log --oneline --grep='^task-'`: a task that landed as more
+  than six `task-N:` commits was too big for its block. Size the
+  remaining tasks below it and say so in the proposal.
 
 ## Slicing rubric
 

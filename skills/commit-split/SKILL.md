@@ -135,8 +135,9 @@ Rules:
 - **The log goes into slice 1** (home mode).
 - **Two to six slices.** One slice means the task is a `/commit`.
   More than six means the task was too big for its plan block: say
-  so, propose a six-way cut, and note the sizing in the log's Open
-  Issues — do not split hairs to get there.
+  so and land the series anyway — nothing is redone. The slice count
+  in `git log` is the signal `/plan` reads when it sizes the next
+  tasks; do not split hairs to get under six.
 - **Each slice builds and tests green on its own.** Verified in
   step 6, never assumed.
 

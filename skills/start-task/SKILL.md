@@ -225,13 +225,29 @@ only what the user approves, however important a finding looks.
    to hold it. `/wrap-up` records the actual decisions and verified
    AC coverage for the independent reviewer.
 
-   If the file-level plan exceeds ~10 files, or the
-   task block's Key Locations turned out wrong or incomplete (the
-   real code lives elsewhere, or one location fans out into a
-   whole subsystem), stop and propose a split or a plan amendment
-   before writing code — do not absorb the extra scope silently.
-   An accepted deviation must later appear in `/wrap-up`'s
-   `Plan deviations`.
+   Size the task from the file-level plan, and count what the task
+   block does not name: (a) every fact this task needs that another
+   package already owns — a vocabulary, a provider table, a per-tool
+   rule, a parser; each is an extraction into the owning package,
+   never a copy into this task's package, and each extraction is a
+   slice of its own; (b) every existing test that must change to
+   compile; (c) build inputs — manifests, lock file, tsconfigs. Stop
+   and propose a split or a plan amendment before writing code when
+   the total exceeds ~10 files, when the runtime model (step 5) needs
+   more than one diagram, or when the task block's Key Locations
+   turned out wrong or incomplete (the real code lives elsewhere, or
+   one location fans out into a whole subsystem). The natural cut is
+   N.1 the extractions, N.2 the consumer. Do not absorb the extra
+   scope silently. The user may accept a larger cohesive task; then
+   record the accepted file count in the briefing, so the result
+   report (step 7) can compare against it. An accepted deviation
+   must later appear in `/wrap-up`'s `Plan deviations`.
+
+   Count the plan amendments made during this briefing. At the
+   third, stop: the task is a mini-plan, not a task. Propose
+   N.1/N.2/N.3 in the plan's own format before writing code, and do
+   not judge each amendment as small on its own — the count is the
+   signal.
 
    Identify what concrete output proves this task worked,
    and what the next task can treat as validated. If there is
@@ -328,8 +344,11 @@ only what the user approves, however important a finding looks.
    workaround or a restructured call site, with their reasons.
    Show further code or a before/after pair where it clarifies
    those differences. Add verification results and open points in
-   a few lines. Focus on behavior and architectural relationships;
-   leave the full file-by-file account to the wrap-up log.
+   a few lines, and one line with the file count against the
+   briefing (`Files touched: 34, briefed: 20`) — the first place
+   where size drift shows, before `/wrap-up`. Focus on behavior and
+   architectural relationships; leave the full file-by-file account
+   to the wrap-up log.
 
    Include **Quick functional check** in at most two sentences:
    the actual copyable command or concrete UI steps and the expected
