@@ -171,9 +171,13 @@ Present a single block:
   conversation's language, file count and line delta. This is what
   the user reads.
 - **Subjects:** the commit subjects, verbatim, one per line.
-- **Decisions needed:** discrepancies from step 2 and owed items from
-  the log, one line each, only where the user has to decide.
-  Observations without a decision stay out of the plan.
+- **Decisions needed:** first the review line — the log's
+  independent-review status, verbatim from its Status ("Independent
+  review not performed", or the reviewer and round); committing
+  without a review is allowed, but never silent. Then discrepancies
+  from step 2 and owed items from the log, one line each, only where
+  the user has to decide. Observations without a decision stay out of
+  the plan.
 - The commands in one short block, linking included
   (`casefile archive {N}` in home mode, one `casefile link …` per
   slice in casefile mode).

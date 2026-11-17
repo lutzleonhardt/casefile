@@ -250,6 +250,10 @@ Present a single block to the user containing:
   - `[casefile]` — casefile mode: the exact `casefile link …` command
   - `[sessions]` — home mode: the exact `casefile archive …` command
     (see Home mode: session archive)
+- The review line: the log's independent-review status, verbatim
+  from its Status ("Independent review not performed", or the
+  reviewer and round). Committing without a review is allowed, but
+  never silent.
 - Any discrepancies from step 3 (missing / extra / already-staged
   files) with a short note each.
 - The exact commands that will run:
