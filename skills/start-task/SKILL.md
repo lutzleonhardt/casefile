@@ -142,6 +142,11 @@ only what the user approves, however important a finding looks.
      give its file a newer mtime than the real predecessor. If the
      predecessor has no log yet, take the nearest earlier heading
      that has one.
+   - **Runtime model first.** If the predecessor log (or another log
+     read below) has a `Runtime model` section and this task touches
+     the same state, read that section before the rest: it is the
+     picture the briefing's runtime model starts from, and the
+     briefing shows what this task changes in it.
    - If no heading precedes `## Task N`, skip the predecessor read.
    - **Bounded relevance search across older logs.** Extract
      concrete terms from the requested task block — file paths,
@@ -256,6 +261,19 @@ only what the user approves, however important a finding looks.
    - **What changes and why:** one or two sentences about the
      outcome. For a refactor, name the responsibility being moved
      and what its callers will see.
+   - **Runtime model (only when the task has one):** if the task
+     introduces or changes state that outlives a call — a registry,
+     a slot, a cursor, a lifecycle with more than two states — or a
+     protocol between parties (client, server, engine), show it as a
+     diagram before the code excerpts: a sequence diagram for
+     who-calls-whom over time and across connections, a state
+     diagram for a lifecycle. ASCII here, because the terminal
+     renders no Mermaid. A diagram shows time, concurrency and
+     ownership of state, which excerpts cannot; it never replaces
+     the excerpt that carries the local invariant. Skip it for a
+     change without such state — a diagram of a rename is noise.
+     When the predecessor log already has a `Runtime model`, start
+     from it and show what this task changes.
    - **How it fits together:** the few participating parts, who
      owns the relevant state, and who calls or notifies whom —
      shown in code, as described below. Define unfamiliar or easily
@@ -276,16 +294,16 @@ only what the user approves, however important a finding looks.
      rest of the briefing is short. If no decision is open, say
      the task is ready to implement.
 
-   Carry the first two parts in code rather than prose: one or two
-   short excerpts, usually 5–15 lines each, whose comments state
-   the essence — a before/after pair, caller and callee,
-   composition and use, or a state change. Prose only connects the
-   excerpts and covers what code cannot show. Use code to explain
-   the mechanism, not to sketch the implementation. Ground it in
-   the actual code or approved plan; label proposed or simplified
-   code accordingly. Omit boilerplate and unrelated types. Skip
-   code only when the change has nothing code-shaped to show, such
-   as a pure configuration or documentation change.
+   Carry "What changes" and "How it fits together" in code rather
+   than prose: one or two short excerpts, usually 5–15 lines each,
+   whose comments state the essence — a before/after pair, caller
+   and callee, composition and use, or a state change. Prose only
+   connects the excerpts and covers what code cannot show. Use code
+   to explain the mechanism, not to sketch the implementation.
+   Ground it in the actual code or approved plan; label proposed or
+   simplified code accordingly. Omit boilerplate and unrelated
+   types. Skip code only when the change has nothing code-shaped to
+   show, such as a pure configuration or documentation change.
 
    Keep the prose to a few short sentences per part. Do not append
    the old technical briefing: omit routine history, commit lists,

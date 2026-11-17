@@ -112,9 +112,11 @@ detection.
    - Read modified files in full (not just diffs)
      to understand surrounding context
    - Check if tests were added or updated
-   - Check the relevant `docs/work/<scope>/task-log/` entry for
-     Acceptance Coverage, Review Focus, and AC IDs when reviewing a
-     task with a wrap-up log. In casefile mode, AC IDs
+   - Check the relevant `docs/work/<scope>/task-log/` entry when
+     reviewing a task with a wrap-up log: its `Runtime model` first
+     when present (the picture of the state the diff implements —
+     read it before the diff), then Acceptance Coverage, Review
+     Focus, and AC IDs. In casefile mode, AC IDs
      (`T{N}-AC-{NN}`, `XC-NN`) or task numbers inside the
      diff — comments, test names, fixtures — are a Hotspot: the plan
      is invisible from the code repo. In home mode they are fine.

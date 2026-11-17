@@ -193,6 +193,9 @@ do not repeat the whole implementation account after every review.
   status was BLOCKED and the new status is DONE, drop the
   Escalation Assessment and Re-Plan Proposal sections
   entirely (they are historical noise once unblocked).
+- **Runtime model**: replace with the current design when the state
+  it shows changed; otherwise keep it. Never append a second diagram
+  — the section is a picture of now, not a history.
 - **Files Modified**: union the lists. If the same file
   appears in both, keep the most informative reason or
   merge both reasons on one line.
@@ -251,6 +254,16 @@ Keep these implementation status values. In accompanying prose,
 state whether independent review is pending, completed, or not
 performed, and which findings or required checks remain open.
 DONE alone does not claim independent review or commit readiness.
+
+### Runtime model (only when the task introduces or changes one)
+One Mermaid diagram of the state the task introduces or changes: the
+lifecycle of a slot, the sequence of a request across parties, the
+cursor protocol between a log and its readers. It is a picture of the
+current design, not of its history: on merge it is updated in place,
+never appended. `/start-task` reads it first when the following task
+touches the same state; the independent reviewer reads it before the
+diff. Omit the section when the task has no such state — a diagram of
+a rename is noise.
 
 ### Files Modified
 Each file with a one-line description of what
