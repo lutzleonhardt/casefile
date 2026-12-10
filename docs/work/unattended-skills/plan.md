@@ -6,7 +6,7 @@ Scope: branch `unattended-skills`, work root `docs/work/unattended-skills/`, hom
 
 Two skills for runs without a human in the session, `plan-run` and `task-run`, are generated into `unattended/` from hand-written templates plus ranges of the interactive skills. Stage 1 is Tasks 1 and 2: what the playground factory needs for its Task 12.2. Stage 2 is Tasks 3 and 4: the task procedure.
 
-**Checkpoint after Task 2.** The playground pins a pushed commit of this branch and makes its first real plan run. Task 3 starts only after that run. What it showed is read against Tasks 3 and 4; where it differs, spec and plan are amended first. The branch is merged to `main` after the playground's live checks.
+**Checkpoint after Task 2.** The playground pins a pushed commit of this branch and makes its first real plan run. Task 3 starts only after that run. What it showed is read against Tasks 3 and 4; where it differs, spec and plan are amended first. Decided on 2026-12-10: before Task 3, `start-task` and `wrap-up` are restructured into one shared block followed by the interactive part (spec, decision 11), and Tasks 3 and 4 are re-planned on that. The branch is merged to `main` after the playground's live checks.
 
 Rules for every task:
 

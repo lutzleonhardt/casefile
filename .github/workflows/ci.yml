@@ -6,13 +6,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: python syntax
-        run: python3 -c "compile(open('casefile').read(),'casefile','exec')"
+        run: |
+          python3 -c "compile(open('casefile').read(),'casefile','exec')"
+          python3 -c "compile(open('tools/build-unattended.py').read(),'tools/build-unattended.py','exec')"
       - name: shell syntax
         run: |
-          for f in install.sh tools/check-canon.sh tests/roundtrip.sh; do
+          for f in install.sh tools/check-canon.sh tests/roundtrip.sh tests/unattended.sh; do
             sh -n "$f"
           done
       - name: canon drift
         run: sh tools/check-canon.sh
+      - name: unattended drift
+        run: python3 tools/build-unattended.py --check
+      - name: unattended tests
+        run: sh tests/unattended.sh
       - name: round-trip tests
         run: sh tests/roundtrip.sh
