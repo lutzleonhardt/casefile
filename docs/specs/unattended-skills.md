@@ -1,19 +1,20 @@
 # Unattended variant of the casefile skills
 
-Status: draft, 2026-12-10. Line numbers refer to `skills/` at `bb52e35`.
+Status: draft, 2026-12-10. Amended at the checkpoint on 2026-12-10, after the playground's first real plan runs: decisions 13 to 19 and every section they touch. Line numbers refer to `skills/` at `bb52e35`.
 
 ## Goal
 
 A factory run has no human in the session. The interactive skills wait for approvals and ask questions, so a run cannot use them. This spec adds two skills for unattended runs, `plan-run` and `task-run`. They are generated from hand-written templates plus sections of the interactive skills, so the format rules both variants share exist once. The interactive skills keep their behavior and do not grow.
 
-First consumer: the playground factory (`jira-clone-angular`, gh-aw with Copilot CLI), Tasks 12.2 and 13 of its plan. It copies the generated skills and the CLI file `casefile` at a pinned kit commit into its repository and wraps them in its own stage skills.
+First consumer: the playground factory (`jira-clone-angular`, gh-aw with Copilot CLI), Tasks 12.2 and 13 of its plan. A run there installs the generated skills and fetches the CLI file `casefile` at one pinned kit commit, and the playground wraps each skill in a stage skill of its own (see "What a consumer relies on").
 
 Terms:
 
 - **Run** — one unattended agent session started by a workflow. A **plan run** turns a spec into a plan; a **task run** executes one task of a plan.
 - **Caller** — the stage skill or prompt that loads an unattended skill and supplies its inputs.
-- **Closed task** — a task that has a commit with the subject `task-<N>:` on the current branch.
+- **Closed task** — a task that has a commit with the subject `task-<N>:` on the current branch. That commit holds the log of the task, and a run reads the closed tasks from the tracked logs, not from the history (decision 13).
 - **Anchor** — the beginning of a line in a source file, used to address the start or the end of an included range.
+- **Shared block** — the contiguous text of an interactive skill that a run skill includes: from the heading its marker names up to the marker line (decisions 11, 12 and 19).
 
 ## Decisions
 
@@ -27,10 +28,22 @@ Terms:
 8. **Home mode only.** The scope follows from the branch (`factory/fq-12` gives `fq-12`).
 9. **Spec, plan and task logs of this rebuild live in the kit repository**, under `docs/specs/` and `docs/work/unattended-skills/`.
 10. **One plan, two stages.** Stage 1 holds what playground Task 12.2 needs. Then comes the checkpoint: the first real plan run in the playground. Stage 2 holds the task procedure.
-11. **One shared block per skill** (decided on 2026-12-10, before Task 1). `start-task` and `wrap-up` are restructured so that each holds one contiguous block of the text both variants share, followed by its interactive part. A template then includes one range per source skill, and the boundary is a line an editor of the skill can see (decision 12). `plan` has this shape already (lines 103–283). The restructuring belongs to stage 2 and is planned at the checkpoint; until then the inventory, the section "Changes to the interactive skills" and "Done when" still describe the ranges of the earlier design for these two skills.
+11. **One shared block per skill** (decided on 2026-12-10, before Task 1). `start-task` and `wrap-up` are restructured so that each holds one contiguous block of the text both variants share, followed by its interactive part. A template then includes one range per source skill, and the boundary is a line an editor of the skill can see (decision 12). `plan` has this shape already (lines 103–283). The restructuring belongs to stage 2 and was planned at the checkpoint; since then the inventory, the section "Changes to the interactive skills" and "Done when" describe the restructured skills (decision 19).
 12. **One fixed marker ends the shared block** (decided on 2026-12-10, during Task 2). In every source skill, the shared block ends at a comment line that starts with `<!-- shared-block-end`. It is the `until` anchor of the template, so the boundary does not depend on the heading that happens to follow, and a section added before that heading does not reach a run skill unnoticed. The comment names where the block starts and says that the block stays free of wording that waits for a person. The `from` anchor stays the first heading of the block: the `from` line is copied, a marker there would reach the generated skill. The marker is a comment and not a heading, because a fixed heading would stand as an empty section before the interactive ones. `plan` gets the line in stage 1; in `plan` the interactive workflow stands above the shared block, so the marker there says where the block ends, not that everything above is shared. `start-task` and `wrap-up` get it with their restructuring. This replaces the earlier rejection of markers, which was about marker pairs around five ranges of `start-task`.
 
-Not to reopen: a permanent branch for the variant, a mode switch inside each interactive skill, full hand-maintained copies, a canon check instead of the generator.
+Decided at the checkpoint on 2026-12-10, from the playground's first real plan runs. Their record is `docs/work/master/task-log/task-12.2-plan-run-real-planner.md` in `jira-clone-angular`, "What the plan runs show, for the kit".
+
+13. **A run reads closed tasks from the tree.** The workspace of a run holds the history at depth 1: `git log` shows one commit, and on a fresh work branch that commit is the head of the default branch, whose subject may start with `task-`. A missing commit therefore proves nothing in a run. A task counts as closed when its log `task-<N>-*.md` is tracked in `docs/work/<scope>/task-log/` (`git ls-files`). The commit of a task holds its log, so both views agree for every task a run closed, and the directory of the scope keeps the commits of other scopes out. Not taken: a list of the closed tasks in the prompt. Every caller would have to supply it, and a plan run without it would rewrite closed tasks unnoticed.
+14. **`task-run` commits; `plan-run` does not.** Subject, staging list and "no commit for a task that cannot be finished" are the contract `plan-run` writes into every plan, and the kit's trial run can show that contract only when the skill makes the commit. The caller keeps its gate, the push and its own stop. A plan has no such contract: its caller commits it with a subject of its own.
+15. **A plan is the coarse direction** (user, 2026-12-10). `plan-run` reads code as far as it needs to cut the tasks and to state Key Locations and Key Discoveries. A task run locates the code again in its phase Brief. Key Locations that are incomplete or lie elsewhere are the normal case and no stop: the run records what it found as an own decision. A stop remains for a task block that contradicts the code and for a task that grows past the size limit.
+16. **The front matter of a task log has five fields:** stage, task, run, gate and outcome. `summary` and `own_decisions` were a proposal without a consumer; the playground's task for the task run reads these five. They come back when a job prints them.
+17. **The work branch is merged without a squash and never rewritten after a push.** The playground pins commits of this branch, and a commit that no branch reaches may stop being served. The merge to `main` is a fast-forward, or a merge commit if `main` has moved.
+18. **Stage 2 has three test points in the playground,** not one at its end: after the changes to `plan-run`, after `task-run` runs its green path, and after it has its blocked path (see Stages). The checkpoint showed that a real run finds what a trial run in a scratch repository does not.
+19. **The shared block has the same shape in every source skill.** It runs from its first heading to the marker line, the marker names that heading, and the parts that address a person stand around it. This settles where the block starts: not right after the work scope, because `plan` keeps its workflow there and `start-task` its casefile and boundary sections.
+    - `start-task`: the block holds the sections `Prepare the task` (steps 1 to 4), `Briefing` and `Result report`; steps 5 to 7 follow the marker and refer to them.
+    - `wrap-up`: the block holds `Files Modified`, `Test Evidence`, `Acceptance Coverage` and `Context for Next Task`. They have to stand together, so a new interactive log lists its sections in a new order, with the decisions first as in the log of a run (see "Changes to the interactive skills"). Not taken: keeping the old order through a separate list of section names, which would state the order twice.
+
+Not to reopen: a permanent branch for the variant, a mode switch inside each interactive skill, full hand-maintained copies, a canon check instead of the generator, a local check script for drift next to the CI step.
 
 ## Layout
 
@@ -89,7 +102,7 @@ Purpose: the interactive skills are edited for interactive needs, also as instal
 
 ## Changes to the interactive skills
 
-Only these wordings change, and each source skill gains the marker line of decision 12. `wrap-up` and `commit` stay unchanged. Each change keeps the interactive behavior; where a question would otherwise be lost, it moves into a part that is not shared.
+`commit` stays unchanged. In `plan` only the wordings below change, and it gains the marker line of decision 12. `start-task` and `wrap-up` are restructured (decision 19): text moves into the shared block, the wordings below change, each gains the marker line, and no other sentence changes or is lost. Each change keeps the interactive behavior, with one exception: a new log of `/wrap-up` lists its sections in a new order. Where a question would otherwise be lost, it moves into a part that is not shared.
 
 `skills/plan/SKILL.md`:
 
@@ -108,8 +121,7 @@ The marker line stands before `## Flexibility clause` (line 284).
 
 | Line | Now | Neutral wording |
 |---|---|---|
-| 97–99 | "If it does not exist, stop per the Work scope rule. If no task number is given in $ARGUMENTS, ask which task to start." | "If it does not exist, stop." The question for the task number moves to the intro (line 9). |
-| 124–125 | "Stop and ask for a plan amendment only when" | "Stop for a plan amendment only when" |
+| 97–99 | "If it does not exist, stop per the Work scope rule. If no task number is given in $ARGUMENTS, ask which task to start." | "If it does not exist, stop." The question for the task number moves to the intro (line 9). || 124–125 | "Stop and ask for a plan amendment only when" | "Stop for a plan amendment only when" |
 | 183–184 | "surface the candidates to the user instead of reading all of them" | "name the candidates in the briefing instead of reading all of them" |
 | 219–220 | "before presenting the briefing" | "before the briefing" |
 | 222–223 | "the user-facing briefing is short" | "the briefing is short" |
@@ -119,7 +131,25 @@ The marker line stands before `## Flexibility clause` (line 284).
 | 286–287 | "ASCII here, because the terminal renders no Mermaid." | "ASCII in the terminal, which renders no Mermaid; Mermaid where the briefing is written into a file." |
 | 350–351 | "leave the full file-by-file account to the wrap-up log" | "leave the full file-by-file account to the log's `Files Modified`" |
 
-Names of slash commands inside shared ranges (`/start-task`, `/wrap-up`, `/commit`, `/review`) stay. Each template says once that they name the interactive counterparts and that a run invokes none of them.
+Layout of `skills/start-task/SKILL.md` after the restructuring. The steps keep their numbers 1 to 7, so the references between them stay valid:
+
+| Part | Content, by lines at `bb52e35` |
+|---|---|
+| Front matter to `## Workflow boundary` | 1–87, in place |
+| `## Your workflow:` | A lead of a few lines: steps 1 to 4 stand under `Prepare the task`, steps 5 to 7 under `With the user` |
+| `## Prepare the task` | Steps 1 to 4: 91–202 and 218–269 |
+| `## Briefing` | The reading order of the briefing without its last part, and how code carries it: 277–305 and 313–322 |
+| `## Result report` | 336–361 |
+| Marker line | |
+| `## With the user` | The casefile bullets of step 3 (203–216); step 5 with its lead-in, "Decisions before starting" and the rules for length and follow-up questions (271–275, 306–311, 324–330); step 6 (332); step 7 with its lead-in and the closing pair (334–335, 363–383) |
+
+`skills/wrap-up/SKILL.md` has no wording change. In `## Base summary structure` the sections stand in this order, which is the order of a new interactive log:
+
+`Task`, `Status`, `Runtime model`, `Key Decisions`, `Review Focus`; then the shared block with `Files Modified`, `Test Evidence`, `Acceptance Coverage`, `Context for Next Task` and the marker line; then `Files Read`, `Open Issues`, `Git State`, `Sessions`.
+
+Before, `Files Modified` and `Files Read` stood after `Runtime model`, and `Open Issues` before `Context for Next Task`.
+
+Names of slash commands inside a shared block (`/start-task`, `/wrap-up`, `/commit`, `/review`) stay. Each template says once that they name the interactive counterparts and that a run invokes none of them.
 
 ## Rules of every run
 
@@ -129,6 +159,8 @@ Both templates state these rules by hand, before any included section:
 - **Decide and record.** Where an included section offers a choice, gives a recommendation or expects an acceptance, the run takes the option it would recommend and records it as an own decision.
 - **A stop is the blocked path.** Where an included section says "stop", the run ends without the result it was started for and reports why (see each skill).
 - **Inputs come from the prompt.** The skills name their inputs; they read no skill arguments.
+- **The text given is the whole input.** A plan run takes its spec from the prompt, a task run its task from the plan. A run fetches no issue, no comment and no linked page.
+- **The history may hold one commit.** Closed tasks are read from the tracked logs (decision 13). Where an included section reads `git log`, a run takes what it shows as context and concludes nothing from a commit it does not see.
 - **Home mode.** If `casefile root -v` reports another mode, stop. Sentences about casefile mode in included sections do not apply.
 
 How each wait point of the interactive skills maps:
@@ -143,12 +175,13 @@ How each wait point of the interactive skills maps:
 | `start-task`: no task number → ask | The prompt names it; without one, stop |
 | `start-task`: a needed requirement is missing → plan amendment | Blocked |
 | `start-task`: more relevant logs than the cap → surface candidates | Keep the cap; name the unread candidates in the briefing |
-| `start-task`: oversized task, wrong Key Locations, third amendment, no proof of success → stop and propose | Blocked; the proposal is part of the report |
+| `start-task`: wrong or incomplete Key Locations → stop and propose | No stop: locate the code, record the difference under `Own decisions` (decision 15) |
+| `start-task`: oversized task, third amendment, no proof of success → stop and propose | Blocked; the proposal is part of the report |
 | `start-task`: the user may accept a larger task | Nobody accepts: blocked |
 | `start-task`: decisions before starting, then wait (steps 5–6) | Decide; record under `Own decisions`; continue once the briefing is written |
 | `start-task`: offer the closing pair (step 7) | The phases Log and Commit follow directly |
 | `wrap-up`: code already committed → ask (156) | A closed task stops the run in the phase Brief |
-| `wrap-up`: existing log → show the merge, wait (176) | A log without its commit is a leftover and is replaced |
+| `wrap-up`: existing log → show the merge, wait (176) | A tracked log means the task is closed; an untracked one is a leftover and is replaced |
 | `wrap-up`: several logs → ask (179) | Blocked |
 | `wrap-up`: one question per correction (257) | Dropped: a run of this slice has no review |
 | `commit`: discrepancies → flag and wait (step 3) | A file of the task is added to the log; any other file stays unstaged |
@@ -156,13 +189,20 @@ How each wait point of the interactive skills maps:
 
 ## `plan-run`
 
-**Inputs from the prompt:** the spec as text, and a reference to its source for the `Spec:` line. The caller has switched to the work branch before.
+**Inputs from the prompt:** the spec as text, and a reference to its source for the `Spec:` line. The phase Read starts on the work branch; a caller that loads the skill earlier switches before that phase.
 
 **Phases:**
 
-1. **Read.** Resolve the roots. Read the spec in full. Check the scope: an existing `plan.md`, the closed tasks (`git log --format=%s` filtered by `^task-`), the highest task number in plan and task log.
-2. **Draft.** Cut the spec into tasks by the shared format rules. Resolve every Key Location against the code as an existence check; a location that does not resolve is a planning bug, and a task that fans out past about ten files is cut again.
-3. **Write.** Write `docs/work/<scope>/plan.md` and the creation log. End with the list of the files written and a subject for the commit, `plan: <spec title>`. The skill does not commit; the caller does, like the user after the interactive `/plan`.
+1. **Read.** Resolve the roots. Read the spec in full. Check the scope: an existing `plan.md`, the closed tasks (the tracked logs `task-<N>-*.md` of the scope, decision 13), the highest task number in plan and task log.
+2. **Draft.** Cut the spec into tasks by the shared format rules. Read the code as far as the cut, the Key Locations and the Key Discoveries need it (decision 15): the plan says where a task works and what it has to know, not how the code will look. Resolve every Key Location; a location that does not resolve is a planning bug, and a task that fans out past about ten files is cut again.
+3. **Write.** Write `docs/work/<scope>/plan.md` and the creation log, and name the files written. The skill does not commit; the caller does, with a subject of its own or `plan: <spec title>`.
+
+**A plan for runs.** Task runs execute the tasks of this plan, one task per run, in the order of the headings. The template states by hand what follows for the shared format rules:
+
+- **Quick functional check.** Something a run can execute by itself, with the result it expects: a focused test or a command of the repository. Nothing that needs a person, a browser or a server someone watches.
+- **The caller's gate.** The plan names no gate or pipeline of the caller, neither in the preamble nor as a criterion.
+- **Dependencies.** Every earlier task has landed when a task starts. `Depends on` names at most one task, and no instruction depends on whether an earlier task has landed.
+- **History.** The rule that sizes tasks from the history of the branch does not apply: a run may see one commit, and a task of a run lands as one commit.
 
 **Fresh plan.** Without a `plan.md` the run writes a new plan, numbered from 1.
 
@@ -171,10 +211,10 @@ How each wait point of the interactive skills maps:
 - The block of a closed task stays byte for byte as it is, and its number is never reused.
 - An open task may be rewritten, split or removed. A task that keeps its goal keeps its number; a removed number leaves a gap.
 - A new task takes the next free number, or a point number where it has to run before an existing open task. Heading order is execution order.
-- AC IDs of a kept task and `XC` IDs are append-only.
+- AC IDs of a kept task and `XC` IDs are append-only: a dropped criterion leaves a gap. The text of a criterion may change while its task is open and the spec changed; the creation log names each changed ID. A criterion of a closed task, and an `XC` item a closed task contributes to, keep their text; a changed invariant gets a new ID.
 - The preamble changes only where the changed spec requires it.
 
-**Creation log.** One file per scope, `docs/work/<scope>/task-log/docs-plan-creation.md`. Each plan run appends one entry: the link of the run when the prompt names one, whether the plan was created or amended, the own decisions of this run (what the spec left open and what was chosen, parts of the spec that were not planned and why), and for an amendment one line per task that was kept as closed, changed, added or removed.
+**Creation log.** One file per scope, `docs/work/<scope>/task-log/docs-plan-creation.md`. Each plan run appends one entry: the link of the run when the prompt names one, whether the plan was created or amended, the own decisions of this run, the parts of the spec that were not planned and why, and for an amendment one line per task that was kept as closed, changed, added or removed. An own decision of a plan run is a choice the spec left open that changes what a task has to deliver or how the work is cut, written as "open in the spec → chosen → why"; without one the entry says `none`. A choice between implementations is left to the task run, and a restated rule of the spec is no decision.
 
 **Flexibility clause.** The interactive clause tells every task that `/commit N` waits for a confirmation, and every task run reads the preamble. A plan written by `plan-run` therefore carries a clause of its own, verbatim:
 
@@ -182,22 +222,22 @@ How each wait point of the interactive skills maps:
 >
 > A task is closed by one commit with the subject `task-<N>: <title>`. It holds the code of the task and its log `docs/work/<scope>/task-log/task-{N}-{slug}.md`, where `<scope>` is derived from the current git branch. A task that cannot be finished gets no commit; its run reports why and proposes a changed plan.
 
-**Stop.** A plan run that cannot write a plan (no spec in the prompt, wrong mode, a stop the work-scope section names) writes no file and reports why.
+**Stop.** A plan run that cannot write a plan (no spec in the prompt, a spec that describes no change to the repository, wrong mode, a stop the work-scope section names) writes no file and reports why.
 
-**Template content.** By hand: front matter, the rules of every run, the phases, the amend rule, the creation log, the flexibility clause. Included: `tools/work-scope.canon.md`, and `skills/plan/SKILL.md` from `## Task-sizing rules` until the marker line `<!-- shared-block-end` (lines 103–283: sizing rules, slicing rubric, task entry schema, plan file layout, cross-cutting acceptance).
+**Template content.** By hand: front matter, the rules of every run, the phases, the rules of a plan for runs, the amend rule, the creation log, the flexibility clause. Included: `tools/work-scope.canon.md`, and `skills/plan/SKILL.md` from `## Task-sizing rules` until the marker line `<!-- shared-block-end` (lines 103–283: sizing rules, slicing rubric, task entry schema, plan file layout, cross-cutting acceptance).
 
 ## `task-run`
-
-This section is provisional until the checkpoint: it was written before the first real plan run.
 
 **Inputs from the prompt:** the task number; optionally the link of the run and, between the phases Implement and Log, the verdict line of the caller's gate. A missing optional input is written as `none`.
 
 **Phases.** The names are fixed so that a caller can refer to them; the caller may place steps of its own between two phases.
 
-1. **Brief.** Resolve the roots. Stop when the plan or the task block is missing, or when the task is closed. Remove a log of this task that has no commit. Then load the preamble and the task block, read the task history and the git history, and prepare the implementation (shared steps 1–4 of `start-task`). Write the log file with its front matter, the section `Briefing` and the own decisions taken so far. No code changes before the briefing is written; afterwards the briefing is never rewritten.
-2. **Implement.** Make the change with its tests, run the task-local verification and `casefile check`. A failing check is unfinished work.
+1. **Brief.** Resolve the roots. Stop when the plan or the task block is missing, when the prompt names no task number, or when the task is closed: its log is tracked (decision 13). An untracked log of this task is the leftover of an unfinished run and is removed. Then follow the section `Prepare the task` of the shared block: load the preamble and the task block, read the log of the predecessor, check the history and prepare the implementation. The task block is the coarse direction (decision 15), so the run locates the code itself before it briefs. Write the log file with its front matter, the section `Briefing` and the own decisions taken so far. No code changes before the briefing is written; afterwards the briefing is never rewritten.
+2. **Implement.** Add or extend a test first where the task changes behavior, then make the smallest change that fulfils the task block. Run the task-local verification and `casefile check`. A failing check is unfinished work.
 3. **Log.** Complete the log: further own decisions, `Result`, and the shared sections. Complete the front matter.
 4. **Commit.** One commit of the log and the files it lists.
+
+**What stops a run.** A missing plan, task block or task number; a closed task; several logs of the task; a requirement the task block lacks and only the spec or another task holds; a task block that contradicts the code; a task that grows past about ten files or needs more than one diagram for its runtime model; a third deviation from the instructions or the acceptance of the block before the first code change; no concrete proof of success; a criterion left `skipped` without a deliberate scope decision; and a stop of the caller between two phases, such as a gate that is not green twice. Incomplete Key Locations and a quick functional check that needs a person are no stops.
 
 **Blocked path.** On a stop the run commits nothing, stages nothing and leaves `plan.md` untouched. Its final message is the blocked report: the reason in one sentence, the evidence as "plan block says → code shows" with paths, and the proposed plan change as task blocks in the plan's own format. When the log file already exists, the run sets `outcome: blocked`, appends the report as `### Blocked` and leaves the file uncommitted. The report is text; the caller provides the channel for it. In the playground that is the agent's own comment, not the comment of the end job.
 
@@ -210,8 +250,6 @@ task: 3
 run: https://…                 # from the prompt, or none
 gate: "FACTORY_GATES: …"       # the caller's verdict line, verbatim, or none
 outcome: done                  # done | blocked
-summary: "One sentence."       # what the task changed
-own_decisions: 2               # number of entries under Own decisions
 ---
 # Task 3: <title from the plan>
 
@@ -224,10 +262,10 @@ own_decisions: 2               # number of entries under Own decisions
 ### Context for Next Task
 ```
 
-- **Front matter.** Flat fields, one line each, valid YAML. `gate` and `summary` are written in double quotes, because a verdict line contains `: `. `summary` is one sentence of plain text, at most 200 characters, without `"` and `\`. A job of the caller can read these fields line by line and print them as bounded literal text. Briefing and result exist only in the log.
+- **Front matter.** Five flat fields, one line each, valid YAML (decision 16). `gate` is written in double quotes, because a verdict line contains `: `. Briefing and result exist only in the log.
 - **Briefing.** The reading order of the interactive briefing without its last part: what changes and why, the runtime model when the task has one, how it fits together, the quick functional check; carried by one or two short code excerpts. It ends with the line `Files planned: <n>`.
 - **Own decisions.** Numbered entries `D1`, `D2`, …; `none` when there is none. An entry is a choice between valid implementations that the task block left open and that a reviewer could reasonably have made differently, or a deviation from the task block ("plan said → done → why"). Naming and formatting do not count. Decisions taken before the first code change come first; this section replaces "Decisions before starting" of the interactive briefing and `Key Decisions` and `Plan deviations` of the interactive log.
-- **Result.** The interactive result report: the outcome and the central mechanism in a few excerpts of the actual code, deviations from the briefing with reasons, verification and open points in a few lines, `Files touched: <n>, planned: <m>`, and the quick functional check as it was run. When the built runtime model differs from the briefing's diagram, `Result` shows it as built.
+- **Result.** The interactive result report: the outcome and the central mechanism in a few excerpts of the actual code, deviations from the briefing with reasons, verification and open points in a few lines, the file count against the briefing, and the quick functional check as it was run. A check that needs a person or a browser is reported as not run, with the reason. When the built runtime model differs from the briefing's diagram, `Result` shows it as built.
 - **Shared sections.** `Files Modified`, `Test Evidence`, `Acceptance Coverage` and `Context for Next Task` as the interactive log defines them.
 - **Not part of this log:** `Status` as prose, a separate `Runtime model` section, `Files Read`, `Review Focus`, `Open Issues` with its promotion rule, `Git State`, `Sessions`, session markers, merge rules.
 - **Size.** Orientation: at most 6 KB. The interactive logs of the playground have 12 to 48 KB.
@@ -239,11 +277,11 @@ own_decisions: 2               # number of entries under Own decisions
 - Subject `task-<N>: <title>`, at most 72 characters. A body only when `Acceptance Coverage` holds an entry other than `passed`, as `Covers`, `Partial` and `Defers` lines.
 - No push and no amend. The final message names the commit and the log.
 
-**Template content.** By hand: front matter, the rules of every run, the phases with their stops, the blocked path, the log profile, the commit rules. Included: `tools/work-scope.canon.md`, and the ranges of `start-task` and `wrap-up` marked `include` in the inventory below.
+**Template content.** By hand: front matter, the rules of every run, the phases with their stops, the blocked path, the log profile, the commit rules. Included: `tools/work-scope.canon.md`, the shared block of `start-task` and the shared block of `wrap-up`, one directive each.
 
 ## Inventory
 
-`include` = copied by the generator; `rewrite` = the template states it by hand for a run; `drop` = not part of a run.
+`include` = copied by the generator; `rewrite` = the template states it by hand for a run; `drop` = not part of a run. The lines are those at `bb52e35`, before the restructuring of `start-task` and `wrap-up`; every `include` row of a skill lies in its shared block afterwards.
 
 `skills/plan/SKILL.md` (321 lines):
 
@@ -264,17 +302,17 @@ own_decisions: 2               # number of entries under Own decisions
 | 12–35 | Work scope | include the canon file; rewrite the missing-plan stop |
 | 37–64 | Casefile mode | drop |
 | 66–87 | Workflow boundary | drop |
-| 91–202 | Steps 1–3: load preamble and task block, task history, git history | include, from `1. **Load the plan preamble` until `   - **Casefile mode — notes-driven log retrieval` |
+| 91–202 | Steps 1–3: load preamble and task block, task history, git history | include (shared block, `Prepare the task`) |
 | 203–216 | Step 3, casefile mode | drop |
-| 218–269 | Step 4: prepare the implementation | include, from `4. **Prepare the implementation.**` until `5. **Explain the task to the user.**` |
+| 218–269 | Step 4: prepare the implementation | include (shared block, `Prepare the task`) |
 | 271–275 | Step 5, lead-in | rewrite |
-| 277–305 | Step 5, reading order of the briefing | include, from `   - **What changes and why:**` until `   - **Decisions before starting:**` |
+| 277–305 | Step 5, reading order of the briefing | include (shared block, `Briefing`) |
 | 306–311 | Step 5, decisions before starting | rewrite (`Own decisions`) |
-| 313–322 | Step 5, carrying the briefing in code | include, from `   Carry` until `   Keep the prose to a few short sentences` |
+| 313–322 | Step 5, carrying the briefing in code | include (shared block, `Briefing`) |
 | 324–330 | Step 5, length and follow-up questions | rewrite |
 | 332 | Step 6, wait | drop |
 | 334–335 | Step 7, lead-in | rewrite |
-| 336–361 | Step 7, result report | include, from `   Make the report understandable` until `   Then, for DONE and BLOCKED alike` |
+| 336–361 | Step 7, result report | include (shared block, `Result report`) |
 | 363–383 | Step 7, closing pair | drop |
 
 `skills/wrap-up/SKILL.md` (512 lines):
@@ -315,18 +353,33 @@ own_decisions: 2               # number of entries under Own decisions
 
 Expected sizes: `plan-run` about 14 KB (`plan` has 14.8 KB), `task-run` about 19 KB (the three interactive skills together have 55 KB).
 
+## What a consumer relies on
+
+Seen in the playground's runs; the README states it for other consumers.
+
+- **The path at a commit.** A skill is `unattended/<name>/SKILL.md` at a full commit. gh-aw takes it as `lutzleonhardt/casefile/unattended/<name>/SKILL.md@<commit>`; the suffix names the exact path, because the skill does not lie under a `skills/` directory.
+- **One commit for everything.** The CLI is the single file `casefile` of the same commit, and all kit skills of one workflow name that commit.
+- **The body of the skill only.** Installers rewrite the front matter, so no skill relies on its own front matter lines; the generated notice stands in the body.
+- **Readable and reachable.** The repository is readable without credentials, and a pinned commit stays reachable from a branch (decision 17).
+
 ## Stages and checkpoint
 
-1. **Stage 1.** The generator with its tests and the CI steps; the neutral wordings in `plan`; `plan-run`; a README section that says what the unattended skills are, how they are regenerated and how a consumer takes them at a pinned commit.
-2. **Checkpoint.** The playground pins a pushed commit of the work branch and makes its first real plan run (Task 12.2 there). What that run shows is read against the `task-run` section of this spec before stage 2 starts.
-3. **Stage 2.** The restructuring of `start-task` and `wrap-up` into a shared block and an interactive part (decision 11); the neutral wordings in `start-task`; `task-run`.
+1. **Stage 1.** The generator with its tests and the CI steps; the neutral wordings in `plan`; `plan-run`; a README section that says what the unattended skills are, how they are regenerated and how a consumer takes them at a pinned commit. Done.
+2. **Checkpoint.** The playground pinned `ad3e80b` and made three real plan runs (Task 12.2 there). What they showed was read against this spec; decisions 13 to 19 are the result. Done on 2026-12-10.
+3. **Stage 2,** in three steps. After each one the branch is pushed, the playground moves its pin and tests (decision 18):
 
-The work branch is merged to `main` after the playground's live checks.
+   | Step in the kit | Test in the playground |
+   |---|---|
+   | `plan-run` follows what the runs showed: closed tasks from the tree, the rules of a plan for runs, the stop for a spec without work | A plan run on a new issue: its quick functional checks are commands, the plan names no gate, the run reads no comments |
+   | `start-task` and `wrap-up` get their shared block; `task-run` runs its green path from Brief to Commit | `factory:implement` on the planned feature issue: one commit with code and log per task |
+   | `task-run` gets its stops and the blocked path | A task that cannot be made green, then a changed plan and the next run. This is the first plan run that amends a plan with closed tasks |
+
+The work branch is merged to `main` after the playground's last test, by decision 17.
 
 ## Done when
 
 - `python3 tools/build-unattended.py --check` passes on the branch, and CI runs it with the generator's tests.
-- Compared with `main`, `skills/` differs only by the wordings and marker lines listed above, and `casefile`, `install.sh`, `tools/check-canon.sh` and `tools/work-scope.canon.md` do not differ. `sh tools/check-canon.sh` passes.
+- Compared with `main`, `skills/` differs only by what this spec lists: the wordings, the marker lines, and in `start-task` and `wrap-up` the text moved into the shared block, with no sentence lost. `casefile`, `install.sh`, `tools/check-canon.sh` and `tools/work-scope.canon.md` do not differ. `sh tools/check-canon.sh` passes.
 - The generated skills contain no step that waits or addresses a person for an answer.
 - A plan written by `plan-run` carries the run's flexibility clause and not the interactive one.
 
@@ -340,12 +393,13 @@ The work branch is merged to `main` after the playground's live checks.
 Follow-ups outside the kit:
 
 - `software-factory/design/target-design-and-roadmap.md`, line 283: the sentence about the mode belonging to the casefile skills themselves needs the new form.
-- `jira-clone-angular/docs/work/master/plan.md`, Tasks 12.2 and 13: they copy four interactive skills; they have to name `plan-run` and `task-run`.
+- `jira-clone-angular/docs/work/master/plan.md`, Task 13: it still names the interactive skills. It has to name `task-run`, be cut along the test points of stage 2 (green path first, blocked path second) and move the pin before each test. Its stage skills say that a run reads no comments.
 - `jira-clone-angular/docs/specs/playground-second-slice.md`: the table of building blocks and requirement 10 name the interactive skills as well.
 
 ## Open points
 
 - **Wait-phrase scan.** Added in this spec; it was not part of the earlier agreement.
-- **Spec too large for one plan.** `plan-run` plans the first part that stands on its own. The first real plan run shows whether a stop would serve better.
-- **Log size.** 6 KB is an estimate without a measured run.
-- **Where the shared block starts in `start-task` and `wrap-up`.** Its end is the marker line of decision 12, which also states the rule in the skill itself; the README names the convention. Open until the restructuring at the checkpoint: whether the block starts right after the work scope in both skills, so that one sentence describes the start for all of them. A local check script for drift was considered and dropped; the CI step stays the only trigger.
+- **Spec too large for one plan.** `plan-run` plans the first part that stands on its own. No real run has met such a spec, so whether a stop would serve better is still open.
+- **Log size.** 6 KB is an estimate; the second test point of stage 2 measures it.
+- **A plan with closed tasks.** No real run has amended one. The third test point of stage 2 is the first.
+- **A task commit without its log.** A commit `task-<N>:` made by hand without the log leaves the task open for a run (decision 13). No run makes such a commit.
