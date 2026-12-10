@@ -336,10 +336,19 @@ waiting. Those variants live in `unattended/`:
   that waits for a person.
 - **Not installed.** `casefile skills install` copies the interactive
   skills only.
-- **Taking them.** A consumer copies `unattended/<name>/SKILL.md` and
-  the file `casefile` from one pinned commit of this repository into
-  its own setup, with `casefile` on the `PATH` of the run. Updating
-  means pinning a newer commit and copying both again.
+- **Taking them.** What a consumer relies on:
+  - A skill is `unattended/<name>/SKILL.md` at a full commit. gh-aw
+    takes it as
+    `lutzleonhardt/casefile/unattended/<name>/SKILL.md@<commit>`; the
+    suffix names the exact path, because the skill does not lie under
+    a `skills/` directory.
+  - The CLI is the single file `casefile` of the same commit, on the
+    `PATH` of the run. All kit skills of one workflow name that
+    commit, and an update moves skills and CLI together.
+  - Installers rewrite the front matter, so only the body of a skill
+    is stable.
+  - The repository stays readable without credentials, and a pinned
+    commit stays reachable from a branch.
 
 ## Evidence
 
