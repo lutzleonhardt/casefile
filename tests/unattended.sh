@@ -109,13 +109,13 @@ printf 'hand edit\n' >> "$generated"
 cp "$generated" "$S/edited.md"
 run --check
 [ "$st" -eq 1 ] || fail '--check: a hand edit must exit 1'
-echo "$out" | grep -Fq 'unattended/demo/SKILL.md' \
+printf '%s\n' "$out" | grep -Fq 'unattended/demo/SKILL.md' \
   || fail "--check: a hand edit must name the file: $out"
 cmp -s "$S/edited.md" "$generated" || fail '--check: must not repair a hand edit'
 rm "$generated"
 run --check
 [ "$st" -eq 1 ] || fail '--check: a missing file must exit 1'
-echo "$out" | grep -Fq 'unattended/demo/SKILL.md' \
+printf '%s\n' "$out" | grep -Fq 'unattended/demo/SKILL.md' \
   || fail "--check: a missing file must be named: $out"
 [ ! -e "$generated" ] || fail '--check: must not write a missing file'
 pass '--check: 0 on a match, 1 with the file name after an edit or a loss, no write'
@@ -132,7 +132,7 @@ expect_error() {
   run
   [ "$st" -ne 0 ] || fail "$label: must exit non-zero"
   for part in "$@"; do
-    echo "$out" | grep -Fq -- "$part" || fail "$label: message lacks '$part': $out"
+    printf '%s\n' "$out" | grep -Fq -- "$part" || fail "$label: message lacks '$part': $out"
   done
   [ ! -e "$R/unattended/a-good" ] && [ ! -e "$R/unattended/b-bad" ] \
     || fail "$label: must write no file, also not for the valid template"
@@ -158,7 +158,7 @@ expect_error 'include of a file that does not exist' \
 printf '# No front matter\n' > "$R/unattended/b-bad.tmpl.md"
 run
 [ "$st" -ne 0 ] || fail 'front matter: a template without it must fail'
-echo "$out" | grep -Fq 'unattended/b-bad.tmpl.md: no front matter' \
+printf '%s\n' "$out" | grep -Fq 'unattended/b-bad.tmpl.md: no front matter' \
   || fail "front matter: the message must name the template: $out"
 [ ! -e "$R/unattended/a-good" ] || fail 'front matter: must write no file'
 pass 'template without front matter'
@@ -170,9 +170,9 @@ template w '{{ include src/wait.md }}'
 for mode in '' --check; do
   run $mode
   [ "$st" -eq 1 ] || fail "scan ${mode:-write}: a wait phrase must exit 1"
-  echo "$out" | grep -Fq 'unattended/w/SKILL.md:7: \bwait(s|ing)? for\b' \
+  printf '%s\n' "$out" | grep -Fq 'unattended/w/SKILL.md:7: \bwait(s|ing)? for\b' \
     || fail "scan ${mode:-write}: must report file, line and pattern: $out"
-  if echo "$out" | grep -q ':6:'; then
+  if printf '%s\n' "$out" | grep -q ':6:'; then
     fail "scan ${mode:-write}: the word \"task\" must not be a hit: $out"
   fi
   [ ! -e "$R/unattended/w" ] || fail "scan ${mode:-write}: must write no file"
