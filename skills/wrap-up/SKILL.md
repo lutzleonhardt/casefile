@@ -298,16 +298,6 @@ touches the same state; the independent reviewer reads it before the
 diff. Omit the section when the task has no such state — a diagram of
 a rename is noise.
 
-### Files Modified
-Each file with a one-line description of what
-changed and why. Format:
-- `path/to/file.ts` (new|modified|deleted) — reason
-
-### Files Read (Context Only)
-Files that were read for understanding but NOT
-modified. This helps the next session know what
-context was used.
-
 ### Key Decisions
 Technical decisions made during this session and
 the reasoning behind them. Include alternatives
@@ -352,6 +342,11 @@ literal word `None`.
   first, with one line why. Listing only changed files is not a
   meaningful entry.
 
+### Files Modified
+Each file with a one-line description of what
+changed and why. Format:
+- `path/to/file.ts` (new|modified|deleted) — reason
+
 ### Test Evidence
 What was tested and how. Include:
 - Test commands run and their output
@@ -382,6 +377,23 @@ If any AC is `skipped` and that was not a deliberate scope decision,
 the task is not ready for `/commit N`. Finish the AC or split the
 remaining work into a follow-up task before committing.
 
+### Context for Next Task
+What the next session needs to know to continue.
+Include:
+- Key interfaces and their signatures
+- State assumptions
+- Dependencies between this task and the next
+- Any gotchas discovered during implementation
+
+<!-- shared-block-end: the text from "### Files Modified" up to this
+     line is copied into unattended/task-run/SKILL.md. Keep it free of
+     wording that waits for a person. Below this line: interactive only. -->
+
+### Files Read (Context Only)
+Files that were read for understanding but NOT
+modified. This helps the next session know what
+context was used.
+
 ### Open Issues
 Unfinished work, known issues, open questions.
 Reference follow-up tasks where applicable.
@@ -402,14 +414,6 @@ become a growing carry-forward ledger:
 - No drain, no coupling: nothing reads the register automatically.
   It feeds `/plan` only when the user deliberately opens a task
   from it.
-
-### Context for Next Task
-What the next session needs to know to continue.
-Include:
-- Key interfaces and their signatures
-- State assumptions
-- Dependencies between this task and the next
-- Any gotchas discovered during implementation
 
 ### Git State
 Run these commands and include their output:

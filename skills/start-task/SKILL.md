@@ -8,6 +8,7 @@ description: Bootstrap a new task session with plan context,
 The user wants to begin a new task from the task plan.
 Use $ARGUMENTS to identify the task (e.g. "/start-task 3" 
 means Task 3).
+If no task number is given in $ARGUMENTS, ask which task to start.
 
 ## Work scope
 
@@ -88,6 +89,13 @@ only what the user approves, however important a finding looks.
 
 ## Your workflow:
 
+Seven steps. Steps 1 to 4 stand under `## Prepare the task`, steps 5
+to 7 under `## With the user`, which opens with an addition to step 3
+for casefile mode. Steps 5 and 7 take their content from `## Briefing`
+and `## Result report`.
+
+## Prepare the task
+
 1. **Load the plan preamble + only the requested task block.**
    `/start-task` must not read sibling tasks — this would pollute
    context and break task isolation. The plan brings three
@@ -95,8 +103,7 @@ only what the user approves, however important a finding looks.
    preamble (global rules) and the requested task block. Sibling
    tasks are explicitly out of scope.
    - Locate the plan file at `docs/work/<scope>/plan.md`. If it does
-     not exist, stop per the Work scope rule. If no task number is
-     given in $ARGUMENTS, ask which task to start.
+     not exist, stop.
    - **Primary path — shell-free extraction via `grep` + `Read`:**
      1) `grep -n '^## Task [0-9]' <plan-file>` to list every task
         heading with its line number.
@@ -121,8 +128,8 @@ only what the user approves, however important a finding looks.
      themselves, a reason to stop or amend the plan.
 
      Continue when the requested task block and preamble provide enough
-     information to prepare implementation and verification. Stop and
-     ask for a plan amendment only when a concrete requirement or decision
+     information to prepare implementation and verification. Stop for
+     a plan amendment only when a concrete requirement or decision
      needed for this task is missing and must be obtained from the spec
      or a sibling task. Name the missing information, not merely the reference.
 
@@ -180,8 +187,8 @@ only what the user approves, however important a finding looks.
      log, across scopes and in both modes. A targeted lookup, not
      a survey.
    - **Hard cap:** read at most 2–3 additional logs beyond the
-     predecessor. If more look relevant, surface the candidates
-     to the user instead of reading all of them.
+     predecessor. If more look relevant, name the candidates
+     in the briefing instead of reading all of them.
    - Use each older log to identify decisions or constraints that
      affect this task. Surface those consequences in the briefing
      when relevant; do not list every context source by default.
@@ -200,27 +207,13 @@ only what the user approves, however important a finding looks.
      default.
    - `git show <hash>` only for commits that look directly
      relevant to the task.
-   - **Casefile mode — notes-driven log retrieval:** run the per-file
-     history commands with `--show-notes`. A note line
-     `tasklog: <project>/work/<scope>/task-log/<file>` names the casefile
-     log of the commit that produced those lines — read the
-     referenced log from the casefile. This channel finds logs across
-     branch scopes (stacked branches), which the directory-scoped
-     search above cannot. Logs read this way count toward the
-     2–3 extra-log cap. A note that names a `squash-<sha>.md` leads
-     to a squash summary: read it by the squashed-scope rule of
-     step 2, not as a whole.
-   - **Casefile mode — notes restore check (once per session):** run
-     `casefile doctor`. If it reports missing local notes with an
-     existing backup (typical after a re-clone), offer to run
-     `casefile restore`.
 
 4. **Prepare the implementation.** Work out the assumptions,
    risks, file-level plan, rollback approach, and verification
-   before presenting the briefing. Map each planned test or manual
+   before the briefing. Map each planned test or manual
    check to the task's AC IDs (`T{N}-AC-{NN}`), and identify any
    coverage gaps. This preparation remains required even though
-   the user-facing briefing is short. Keep the detailed plan in
+   the briefing is short. Keep the detailed plan in
    the task context; do not create another briefing document just
    to hold it. `/wrap-up` records the actual decisions and verified
    AC coverage for the independent reviewer.
@@ -233,14 +226,14 @@ only what the user approves, however important a finding looks.
    slice of its own; (b) every existing test that must change to
    compile; (c) build inputs — manifests, lock file, tsconfigs. Stop
    and propose a split or a plan amendment before writing code when
-   the total exceeds ~10 files, when the runtime model (step 5) needs
+   the total exceeds ~10 files, when the briefing's runtime model needs
    more than one diagram, or when the task block's Key Locations
    turned out wrong or incomplete (the real code lives elsewhere, or
    one location fans out into a whole subsystem). The natural cut is
    N.1 the extractions, N.2 the consumer. Do not absorb the extra
-   scope silently. The user may accept a larger cohesive task; then
+   scope silently. A larger cohesive task needs an explicit acceptance; then
    record the accepted file count in the briefing, so the result
-   report (step 7) can compare against it. An accepted deviation
+   report can compare against it. An accepted deviation
    must later appear in `/wrap-up`'s `Plan deviations`.
 
    Count the plan amendments made during this briefing. At the
@@ -251,7 +244,7 @@ only what the user approves, however important a finding looks.
 
    Identify what concrete output proves this task worked,
    and what the next task can treat as validated. If there is
-   no clear answer, stop and flag back to the user — the task
+   no clear answer, stop and flag it — the task
    is likely too large or too vague. This gate also catches
    oversized tasks from plans written outside `/plan`.
 
@@ -268,58 +261,119 @@ only what the user approves, however important a finding looks.
    test plan. Keep preparation and briefing grounded in the task
    block. Do not write implementation code yet.
 
+## Briefing
+
+The briefing explains a task before its implementation starts, in
+this reading order:
+
+- **What changes and why:** one or two sentences about the
+  outcome. For a refactor, name the responsibility being moved
+  and what its callers will see.
+- **Runtime model (only when the task has one):** if the task
+  introduces or changes state that outlives a call — a registry,
+  a slot, a cursor, a lifecycle with more than two states — or a
+  protocol between parties (client, server, engine), show it as a
+  diagram before the code excerpts: a sequence diagram for
+  who-calls-whom over time and across connections, a state
+  diagram for a lifecycle. ASCII in the terminal, which renders
+  no Mermaid; Mermaid where the briefing is written into a file.
+  A diagram shows time, concurrency and
+  ownership of state, which excerpts cannot; it never replaces
+  the excerpt that carries the local invariant. Skip it for a
+  change without such state — a diagram of a rename is noise.
+  When the predecessor log already has a `Runtime model`, start
+  from it and show what this task changes.
+- **How it fits together:** the few participating parts, who
+  owns the relevant state, and who calls or notifies whom —
+  shown in code, as described below. Define unfamiliar or easily
+  confused task-specific terms at first use, ideally as a
+  comment next to the identifier. Use familiar words and
+  concrete verbs; avoid invented labels. Assume technical
+  fluency, without assuming familiarity with this particular
+  system.
+- **Quick functional check:** at most two sentences telling
+  the user how to try the task's result and what to expect.
+  For internal changes, a focused test command is enough.
+  Make meaningful verification limits visible; this is not
+  evidence of complete coverage.
+
+Carry "What changes" and "How it fits together" in code rather
+than prose: one or two short excerpts, usually 5–15 lines each,
+whose comments state the essence — a before/after pair, caller
+and callee, composition and use, or a state change. Prose only
+connects the excerpts and covers what code cannot show. Use code
+to explain the mechanism, not to sketch the implementation.
+Ground it in the actual code or approved plan; label proposed or
+simplified code accordingly. Omit boilerplate and unrelated
+types. Skip code only when the change has nothing code-shaped to
+show, such as a pure configuration or documentation change.
+
+## Result report
+
+The result report explains a finished implementation.
+Make the report understandable without rereading the briefing.
+State the outcome and explain the central mechanism of the
+finished implementation, including work that went as briefed.
+For code changes, use a few short excerpts of the actual code
+with comments carrying the explanation; do not invent an
+implementation to illustrate the result.
+
+Then explain deviations and unplanned additions, such as a
+workaround or a restructured call site, with their reasons.
+Show further code or a before/after pair where it clarifies
+those differences. Add verification results and open points in
+a few lines, and one line with the file count against the
+briefing (`Files touched: 34, briefed: 20`) — the first place
+where size drift shows, before `/wrap-up`. Focus on behavior and
+architectural relationships; leave the full file-by-file account
+to the log's `Files Modified`.
+
+Run `casefile check` before reporting and include its result in
+the verification lines. A failing check is unfinished work, not
+an open point.
+
+Include **Quick functional check** in at most two sentences:
+the actual copyable command or concrete UI steps and the expected
+visible result. No unresolved placeholders or mere "tests pass".
+Say whether you ran it; if blocked or unavailable, state the
+limitation rather than implying the check succeeded.
+
+<!-- shared-block-end: the text from "## Prepare the task" up to this
+     line is copied into unattended/task-run/SKILL.md. Keep it free of
+     wording that waits for a person. Below this line: interactive only. -->
+
+## With the user
+
+Step 3 has two more bullets in casefile mode:
+
+- **Casefile mode — notes-driven log retrieval:** run the per-file
+  history commands with `--show-notes`. A note line
+  `tasklog: <project>/work/<scope>/task-log/<file>` names the casefile
+  log of the commit that produced those lines — read the
+  referenced log from the casefile. This channel finds logs across
+  branch scopes (stacked branches), which the directory-scoped
+  search above cannot. Logs read this way count toward the
+  2–3 extra-log cap. A note that names a `squash-<sha>.md` leads
+  to a squash summary: read it by the squashed-scope rule of
+  step 2, not as a whole.
+- **Casefile mode — notes restore check (once per session):** run
+  `casefile doctor`. If it reports missing local notes with an
+  existing backup (typical after a re-clone), offer to run
+  `casefile restore`.
+
 5. **Explain the task to the user.** The briefing should let the
    user understand the intended behavior and architectural change,
    then decide whether to proceed. Use the conversation's language
    unless the user requests another. Start with
-   `Task N: <title from plan>` and use this reading order:
+   `Task N: <title from plan>`, follow the reading order of
+   `## Briefing`, and end with:
 
-   - **What changes and why:** one or two sentences about the
-     outcome. For a refactor, name the responsibility being moved
-     and what its callers will see.
-   - **Runtime model (only when the task has one):** if the task
-     introduces or changes state that outlives a call — a registry,
-     a slot, a cursor, a lifecycle with more than two states — or a
-     protocol between parties (client, server, engine), show it as a
-     diagram before the code excerpts: a sequence diagram for
-     who-calls-whom over time and across connections, a state
-     diagram for a lifecycle. ASCII here, because the terminal
-     renders no Mermaid. A diagram shows time, concurrency and
-     ownership of state, which excerpts cannot; it never replaces
-     the excerpt that carries the local invariant. Skip it for a
-     change without such state — a diagram of a rename is noise.
-     When the predecessor log already has a `Runtime model`, start
-     from it and show what this task changes.
-   - **How it fits together:** the few participating parts, who
-     owns the relevant state, and who calls or notifies whom —
-     shown in code, as described below. Define unfamiliar or easily
-     confused task-specific terms at first use, ideally as a
-     comment next to the identifier. Use familiar words and
-     concrete verbs; avoid invented labels. Assume technical
-     fluency, without assuming familiarity with this particular
-     system.
-   - **Quick functional check:** at most two sentences telling
-     the user how to try the task's result and what to expect.
-     For internal changes, a focused test command is enough.
-     Make meaningful verification limits visible; this is not
-     evidence of complete coverage.
    - **Decisions before starting:** for each unresolved question,
      explain the choice, your recommendation, and its practical
      consequence. Surface material assumptions, risks, scope
      deviations, or conflicting local changes here even when the
      rest of the briefing is short. If no decision is open, say
      the task is ready to implement.
-
-   Carry "What changes" and "How it fits together" in code rather
-   than prose: one or two short excerpts, usually 5–15 lines each,
-   whose comments state the essence — a before/after pair, caller
-   and callee, composition and use, or a state change. Prose only
-   connects the excerpts and covers what code cannot show. Use code
-   to explain the mechanism, not to sketch the implementation.
-   Ground it in the actual code or approved plan; label proposed or
-   simplified code accordingly. Omit boilerplate and unrelated
-   types. Skip code only when the change has nothing code-shaped to
-   show, such as a pure configuration or documentation change.
 
    Keep the prose to a few short sentences per part. Do not append
    the old technical briefing: omit routine history, commit lists,
@@ -333,32 +387,7 @@ only what the user approves, however important a finding looks.
 
 7. **When the implementation is finished, explain the result and
    remind the user to close it out.**
-   Make the report understandable without rereading the briefing.
-   State the outcome and explain the central mechanism of the
-   finished implementation, including work that went as briefed.
-   For code changes, use a few short excerpts of the actual code
-   with comments carrying the explanation; do not invent an
-   implementation to illustrate the result.
-
-   Then explain deviations and unplanned additions, such as a
-   workaround or a restructured call site, with their reasons.
-   Show further code or a before/after pair where it clarifies
-   those differences. Add verification results and open points in
-   a few lines, and one line with the file count against the
-   briefing (`Files touched: 34, briefed: 20`) — the first place
-   where size drift shows, before `/wrap-up`. Focus on behavior and
-   architectural relationships; leave the full file-by-file account
-   to the wrap-up log.
-
-   Run `casefile check` before reporting and include its result in
-   the verification lines. A failing check is unfinished work, not
-   an open point.
-
-   Include **Quick functional check** in at most two sentences:
-   the actual copyable command or concrete UI steps and the expected
-   visible result. No unresolved placeholders or mere "tests pass".
-   Say whether you ran it; if blocked or unavailable, state the
-   limitation rather than implying the check succeeded.
+   Write the report as `## Result report` says.
 
    Then, for DONE and BLOCKED alike, surface the closing pair —
    do **not** execute either step automatically, these are user
