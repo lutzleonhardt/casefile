@@ -95,6 +95,8 @@ migrate them into the scoped work root first.
    The presented plan contains only resolved locations.
 
 6. **Present the breakdown to the user** — before writing any file.
+   If the spec does not say whether an earlier scope is a
+   predecessor, ask here.
 
 7. **Wait for user approval.** Only then write to
    `docs/work/<scope>/plan.md`. If a scoped plan file already exists,
@@ -129,7 +131,7 @@ migrate them into the scoped work root first.
   (`T{N}-AC-{NN}`, `XC-NN`) and task numbers stay out of every file
   of the repository — the AC → test mapping lives in the task log's
   Acceptance Coverage instead.
-  - During draft planning, renumber freely until the user approves.
+  - During draft planning, renumber freely until the plan is written.
   - After the plan is accepted/committed, AC IDs are append-only:
     if an AC is dropped or reordered, leave a gap and do not
     renumber existing IDs.
@@ -148,7 +150,7 @@ migrate them into the scoped work root first.
   dependency chains mean the slicing is wrong.
 - **Size target (orientation, not rule):** completable in one
   sitting, rarely more than a few hours and ~10 files. Legacy-heavy
-  touchpoints may exceed this — flag it when they do.
+  touchpoints may exceed this — say so in the task when they do.
 - **Shared-knowledge probe.** For each task, name every fact it
   needs that another package already owns — a vocabulary, a provider
   table, a per-tool rule, a parser. A task that would copy such a
@@ -158,7 +160,8 @@ migrate them into the scoped work root first.
 - **Read the branch's own history before sizing.** Run
   `git log --oneline --grep='^task-'`: a task that landed as more
   than six `task-N:` commits was too big for its block. Size the
-  remaining tasks below it and say so in the proposal.
+  remaining tasks below it and say so where the plan is presented
+  or logged.
 
 ## Slicing rubric
 
@@ -173,7 +176,7 @@ migrate them into the scoped work root first.
 
 Aim for a handful of tasks. If the count climbs past ~8, the
 slicing is probably too fine or the spec is too ambitious for one
-plan — propose splitting the spec instead.
+plan — recommend splitting the spec instead.
 
 ## Task entry schema
 
@@ -209,8 +212,8 @@ For each task, produce:
   for this check. It supplements acceptance criteria and does not
   replace independent review or establish complete coverage.
 - **Key Locations** — files, fully qualified classes/methods
-  to be touched. Resolved against the code (workflow step 5),
-  never unchecked guesses.
+  to be touched. Resolved against the code before the plan is
+  written, never unchecked guesses.
 - **Key Discoveries** — facts from the spec or outside the key
   locations that the executing agent needs at start (domain rules,
   invariants, acceptance nuances). Required whenever the spec
@@ -229,9 +232,9 @@ can extract exactly one task block without loading siblings:
   Include an explicit source line near the top, for example
   `Spec: docs/specs/auth-rewrite.md` or `Spec: <issue/chat source>`.
   If this scope continues an earlier one, add a `Predecessor:` line
-  naming that scope's plan and what it reached. Only the user knows
-  whether an earlier scope is a predecessor — ask when the spec does
-  not say. `/start-task` reads the preamble for every task, so the
+  naming that scope's plan and what it reached. An earlier scope is
+  a predecessor only when the spec or its author says so; do not
+  infer it. `/start-task` reads the preamble for every task, so the
   pointer keeps working long after the scope it came from is cold.
 - **Task heading** — `## Task N` or `## Task N: <title>` on its
   own line. Numbering is sequential inside `docs/work/<scope>/`.
@@ -280,6 +283,10 @@ Good examples:
 - **XC-02** — The prompt date, tool-scope date, and repository
   search date use the same captured value within a turn.
   **Touches:** T3, T3.5, T5.5.
+
+<!-- shared-block-end: the text from "## Task-sizing rules" up to this
+     line is copied into unattended/plan-run/SKILL.md. Keep it free of
+     wording that waits for a person. Below this line: interactive only. -->
 
 ## Flexibility clause (include verbatim in the plan)
 

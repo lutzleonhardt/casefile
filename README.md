@@ -307,6 +307,40 @@ squash remain in the source repository.
 | `/finalize-squash SHA` | Casefile mode: run after a PR/MR squash merge, from the original feature branch. Writes a summary with a log index, links the document to the supplied squash commit, and backs up the Git Note. |
 | `/why FILE:LINE` | The demo above, as a skill: blame → commit → log → answer, with the evidence chain cited. |
 
+## Unattended skills
+
+The skills above assume a person in the session: they brief, wait for
+approval and hand decisions back. A run without a person, such as an
+agent started by a CI workflow, needs the same rules without the
+waiting. Those variants live in `unattended/`:
+
+| Skill | Job |
+|---|---|
+| `plan-run` | Plan the spec from the prompt: writes `plan.md` and a creation log with the run's own decisions. Presents no draft and does not commit. |
+
+- **Generated.** Each skill is rendered from
+  `unattended/<name>.tmpl.md`: the template states the procedure of a
+  run by hand and includes the rules it shares with the interactive
+  skill. In a source skill, the shared block ends at the line that
+  starts with `<!-- shared-block-end`; that comment names where the
+  block starts. Keep the block free of wording that waits for a person.
+- **Regenerate and check.** After a change to a template or a source
+  skill:
+
+  ```sh
+  python3 tools/build-unattended.py          # writes unattended/<name>/SKILL.md
+  python3 tools/build-unattended.py --check  # exits with 1 on drift; CI runs it
+  ```
+
+  The generator also fails when a rendered skill contains a phrase
+  that waits for a person.
+- **Not installed.** `casefile skills install` copies the interactive
+  skills only.
+- **Taking them.** A consumer copies `unattended/<name>/SKILL.md` and
+  the file `casefile` from one pinned commit of this repository into
+  its own setup, with `casefile` on the `PATH` of the run. Updating
+  means pinning a newer commit and copying both again.
+
 ## Evidence
 
 devtools is developed with casefile in home mode, in the open: browse

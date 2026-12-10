@@ -10,7 +10,7 @@ Two skills for runs without a human in the session, `plan-run` and `task-run`, a
 
 Rules for every task:
 
-- Files under `skills/` change only by the wordings a task lists. `casefile`, `install.sh`, `tools/check-canon.sh` and `tools/work-scope.canon.md` do not change.
+- Files under `skills/` change only by the wordings and marker lines a task lists. `casefile`, `install.sh`, `tools/check-canon.sh` and `tools/work-scope.canon.md` do not change.
 - Files under `unattended/<name>/` are generated. Change the template or the source skill, then run `python3 tools/build-unattended.py`.
 - After a change under `skills/`, the installed copies in `~/.claude/skills` and `~/.codex/skills` differ until the user runs `casefile skills install`. No task does that.
 
@@ -104,7 +104,7 @@ Run the generator's test script: every case prints `ok`. Run the generator with 
 
 Add the unattended skill for a plan run. It turns a spec from the prompt into `plan.md` and a creation log without presenting a draft, and it takes its format rules from the interactive `plan` skill.
 
-1. **Neutral wordings in `skills/plan/SKILL.md`.** Exactly these; nothing else in the file changes:
+1. **Neutral wordings in `skills/plan/SKILL.md`.** Exactly these and the marker line below; nothing else in the file changes:
 
    | Line | Now | New |
    |---|---|---|
@@ -116,13 +116,15 @@ Add the unattended skill for a plan run. It turns a spec from the prompt into `p
    | 232–234 | "Only the user knows whether an earlier scope is a predecessor — ask when the spec does not say." | "An earlier scope is a predecessor only when the spec or its author says so; do not infer it." |
 
    The question of line 233 moves to workflow step 6 (line 97), which is not shared: when the spec does not say whether an earlier scope is a predecessor, the skill asks there.
+
+   A marker line is inserted before `## Flexibility clause` (line 284): a comment that starts with `<!-- shared-block-end`, names where the shared block starts and says that the block stays free of wording that waits for a person. It is the `until` anchor of the template and the same in every source skill (decided on 2026-12-10, during this task).
 2. **Template** `unattended/plan-run.tmpl.md`, in this order:
    - Front matter: `name: plan-run` and a description that says the skill plans a spec in a run without a human and writes plan and creation log directly.
    - Inputs from the prompt: the spec as text, and a reference to its source for the `Spec:` line of the plan. The caller has switched to the work branch before.
    - **Rules of a run:**
      - Nobody answers. A run shows no question and no approval wait.
      - Decide and record: where an included section offers a choice, gives a recommendation or expects an acceptance, the run takes the option it would recommend and records it as an own decision in the creation log.
-     - A stop ends the run without a plan: it writes no file and reports why. Reasons are a missing spec in the prompt and a mode other than home.
+     - A stop ends the run without a plan: it writes no file and reports why. Reasons are a missing spec in the prompt, a mode other than home, and a stop the work-scope section names.
      - Inputs come from the prompt; the skill reads no skill arguments.
      - Sentences about casefile mode in included sections do not apply.
      - `/start-task`, `/wrap-up`, `/commit` and `/review` in included sections name the interactive counterparts; a run invokes none of them.
@@ -131,7 +133,7 @@ Add the unattended skill for a plan run. It turns a spec from the prompt into `p
      1. **Read.** Resolve the roots. Read the spec in full. Check the scope: an existing `plan.md`, the closed tasks, the highest task number in plan and task log.
      2. **Draft.** Cut the spec into tasks by the format rules. Resolve every Key Location against the code as an existence check, without reading implementations. A location that does not resolve is a planning bug; a task that fans out past about ten files is cut again.
      3. **Write.** Write `docs/work/<scope>/plan.md` and the creation log. End with the list of the files written and a subject for the commit, `plan: <spec title>`. The skill does not commit.
-   - **What a run does where the format rules expect a person:** a spec too ambitious for one plan → plan the first part that stands on its own and name the rest in the creation log; a predecessor scope → add `Predecessor:` only when the spec names the scope.
+   - **What a run does where the format rules expect a person:** a spec too ambitious for one plan → plan the first part that stands on its own and name the rest in the creation log; a predecessor scope → add `Predecessor:` only when the spec names the scope; plan approval → the moment the plan is written.
    - **Fresh plan.** Without a `plan.md` the run writes a new plan, numbered from 1.
    - **Amending.** With a `plan.md` the run amends it against the spec it was given:
      - A task is closed when the branch has a commit whose subject starts with `task-<N>:`. The block of a closed task stays byte for byte, and its number is never reused.
@@ -140,14 +142,14 @@ Add the unattended skill for a plan run. It turns a spec from the prompt into `p
      - AC IDs of a kept task and `XC` IDs are append-only.
      - The preamble changes only where the changed spec requires it.
    - **Creation log.** One file per scope, `docs/work/<scope>/task-log/docs-plan-creation.md`. Each plan run appends one entry: the link of the run when the prompt names one, whether the plan was created or amended, the own decisions of this run (what the spec left open and what was chosen; parts of the spec that were not planned and why), and for an amendment one line per task that was kept as closed, changed, added or removed.
-   - The format rules: `{{ include skills/plan/SKILL.md from "## Task-sizing rules" until "## Flexibility clause" }}`.
+   - The format rules: `{{ include skills/plan/SKILL.md from "## Task-sizing rules" until "<!-- shared-block-end" }}`.
    - **Flexibility clause**, to be put verbatim into every plan the skill writes:
 
      > The executing agent may adjust scope and ordering based on more up-to-date context discovered during implementation, as long as each task still satisfies the sizing rules of the plan. Every adjustment is recorded in the task log as an own decision.
      >
      > A task is closed by one commit with the subject `task-<N>: <title>`. It holds the code of the task and its log `docs/work/<scope>/task-log/task-{N}-{slug}.md`, where `<scope>` is derived from the current git branch. A task that cannot be finished gets no commit; its run reports why and proposes a changed plan.
 3. **Generate** `unattended/plan-run/SKILL.md` with the generator.
-4. **README.** A section after "The skills": what the unattended skills are and which exist, that `casefile skills install` does not install them, how they are regenerated and checked, and how a consumer takes them: copy `unattended/<name>/SKILL.md` and the file `casefile` of one pinned commit.
+4. **README.** A section after "The skills": what the unattended skills are and which exist, that `casefile skills install` does not install them, how they are regenerated and checked, where the shared block of a source skill ends, and how a consumer takes them: copy `unattended/<name>/SKILL.md` and the file `casefile` of one pinned commit.
 5. **Trial run.** In a scratch repository outside this one, on a branch such as `factory/fq-1`, let an agent follow the generated skill with a short spec in its prompt. Record the command and what it wrote in the task log; the scratch repository is not committed.
 
 **Acceptance**
@@ -167,7 +169,7 @@ Run the generator with `--check`: it exits with 0. Open `unattended/plan-run/SKI
 
 **Key Locations**
 
-- `skills/plan/SKILL.md` — lines 132, 151, 161, 176, 212, 232–234; workflow step 6 (line 97); the range from `## Task-sizing rules` (103) to `## Flexibility clause` (284)
+- `skills/plan/SKILL.md` — lines 132, 151, 161, 176, 212, 232–234; workflow step 6 (line 97); the new marker line before `## Flexibility clause` (284); the range from `## Task-sizing rules` (103) to that marker
 - New: `unattended/plan-run.tmpl.md`; `unattended/plan-run/SKILL.md` (generated)
 - `tools/work-scope.canon.md` — included, unchanged
 - `tools/build-unattended.py` — used, unchanged
@@ -349,6 +351,6 @@ Run the generator with `--check`: it exits with 0. In the scratch repository of 
 
 ## Cross-Cutting Acceptance
 
-- **XC-01** — Compared with `main`, the interactive skills differ only by the wordings the tasks list, the CLI, the installer and the canon files do not differ, and the canon check passes. **Touches:** T2, T3, T4.
+- **XC-01** — Compared with `main`, the interactive skills differ only by the wordings and marker lines the tasks list, the CLI, the installer and the canon files do not differ, and the canon check passes. **Touches:** T2, T3, T4.
 - **XC-02** — No generated skill contains a step that waits or addresses a person for an answer. **Touches:** T1, T2, T3, T4.
 - **XC-03** — The flexibility clause of a plan written by `plan-run` matches how `task-run` closes a task: one commit `task-<N>:` with code and log, none for a task that cannot be finished. **Touches:** T2, T4.
