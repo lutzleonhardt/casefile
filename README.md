@@ -317,6 +317,10 @@ waiting. Those variants live in `unattended/`:
 | Skill | Job |
 |---|---|
 | `plan-run` | Plan the spec from the prompt: writes `plan.md` and a creation log with the run's own decisions. Presents no draft and does not commit. |
+| `task-run` | Execute one task of the plan in four phases: Brief writes the briefing into the task log before the first code change, Implement makes the change, Log adds the result and the run's own decisions, Commit lands code and log as one commit `task-<N>:`. |
+
+A caller may place steps of its own between two phases of `task-run`,
+such as its gate between Implement and Log.
 
 - **Generated.** Each skill is rendered from
   `unattended/<name>.tmpl.md`: the template states the procedure of a

@@ -232,7 +232,7 @@ How each wait point of the interactive skills maps:
 
 **Phases.** The names are fixed so that a caller can refer to them; the caller may place steps of its own between two phases.
 
-1. **Brief.** Resolve the roots. Stop when the plan or the task block is missing, when the prompt names no task number, or when the task is closed: its log is tracked (decision 13). An untracked log of this task is the leftover of an unfinished run and is removed. Then follow the section `Prepare the task` of the shared block: load the preamble and the task block, read the log of the predecessor, check the history and prepare the implementation. The task block is the coarse direction (decision 15), so the run locates the code itself before it briefs. Write the log file with its front matter, the section `Briefing` and the own decisions taken so far. No code changes before the briefing is written; afterwards the briefing is never rewritten.
+1. **Brief.** Resolve the roots. Stop when the plan or the task block is missing, when the prompt names no task number, or when the task is closed: its log is tracked (decision 13). An untracked log of this task is the leftover of an unfinished run and is removed. Then follow the section `Prepare the task` of the shared block: load the preamble and the task block, read the log of the predecessor, check the history and prepare the implementation. Where the task block names an earlier task, in `Depends on` or in an instruction, the run reads the log of that task as well: a plan for runs refers to what an earlier task created by task, not by place, and that task need not be the predecessor. The task block is the coarse direction (decision 15), so the run locates the code itself before it briefs. Write the log file with its front matter, the section `Briefing` and the own decisions taken so far. No code changes before the briefing is written; afterwards the briefing is never rewritten.
 2. **Implement.** Add or extend a test first where the task changes behavior, then make the smallest change that fulfils the task block. Run the task-local verification and `casefile check`. A failing check is unfinished work.
 3. **Log.** Complete the log: further own decisions, `Result`, and the shared sections. Complete the front matter.
 4. **Commit.** One commit of the log and the files it lists.
@@ -373,6 +373,8 @@ Seen in the playground's runs; the README states it for other consumers.
    | `plan-run` follows what the runs showed: closed tasks from the tree, the rules of a plan for runs, the stop for a spec without work | A plan run on a new issue: its quick functional checks are commands, the plan names no gate, the run reads no comments |
    | `start-task` and `wrap-up` get their shared block; `task-run` runs its green path from Brief to Commit | `factory:implement` on the planned feature issue: one commit with code and log per task |
    | `task-run` gets its stops and the blocked path | A task that cannot be made green, then a changed plan and the next run. This is the first plan run that amends a plan with closed tasks |
+
+The first test ran on 2026-12-10 on the pin `987782f`. Its record is `docs/work/master/task-log/chore-kit-pin-first-test-point.md` in `jira-clone-angular`, "What the plan run shows, for the kit". For `task-run` it added one rule, the log of a named earlier task in the phase Brief.
 
 The work branch is merged to `main` after the playground's last test, by decision 17.
 

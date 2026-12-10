@@ -340,7 +340,7 @@ Run the comparison of instruction 5 for both skills: it prints only the listed l
 
 ## Task 3: Add `task-run` with its green path
 
-**Depends on:** Task 2.2, and the first test point: start only after the playground's plan run on the pin of Task 2.1. Have the user name where its findings are recorded; a difference from this block is a plan amendment first.
+**Depends on:** Task 2.2, and the first test point. It ran on 2026-12-10 on the pin of Task 2.1; its record is `docs/work/master/task-log/chore-kit-pin-first-test-point.md` in `jira-clone-angular` at `86328dc`, "What the plan run shows, for the kit". This block was amended by it: the log of a named earlier task in the phase Brief, T3-AC-11, the third task of the trial run, and the Key Discovery on the plan of the first chain.
 
 **Instructions**
 
@@ -364,6 +364,7 @@ Create the unattended skill for a task run. After this task a run executes one t
      1. **Brief.**
         - Stop when `plan.md` or the task block is missing, when the prompt names no task number, or when the task is closed: `git ls-files 'docs/work/<scope>/task-log/task-<N>-*.md'` lists its log.
         - Follow steps 1 to 4 of `## Prepare the task`.
+        - Where the task block names an earlier task, in `Depends on` or in an instruction, read the log of that task as well as the log of the direct predecessor.
         - The task block is the coarse direction: locate the code before the briefing. Key Locations that are incomplete or lie elsewhere are no stop, against what step 4 says for a session with a person; record the difference as an own decision, "plan said → found". A location that fans out past the size limit stays a stop.
         - Then write the log file with the front matter fields `stage`, `task` and `run`, the section `Briefing` and the own decisions taken so far. No code changes before that.
      2. **Implement.** Add or extend a test first where the task changes behavior, then make the smallest change that fulfils the task block. Run the task-local verification and `casefile check`; a failing check is unfinished work.
@@ -408,10 +409,11 @@ Create the unattended skill for a task run. After this task a run executes one t
    - The shared blocks, at the end of the template: `{{ include skills/start-task/SKILL.md from "## Prepare the task" until "<!-- shared-block-end" }}`, then a hand-written heading `## Log sections`, then `{{ include skills/wrap-up/SKILL.md from "### Files Modified" until "<!-- shared-block-end" }}`.
 2. **Generate** `unattended/task-run/SKILL.md` with the generator.
 3. **README.** Name `task-run` and its four phases in the section on the unattended skills, and say that a caller may place steps of its own between two phases.
-4. **Trial run.** In a scratch repository outside this one, on the branch `factory/fq-1`, with a plan that carries the clause of a run and has two small tasks. The block of Task 1 names one Key Location fewer than the change needs. Task 2 needs a fact that only the log of Task 1 holds, such as a name Task 1 is free to choose.
+4. **Trial run.** In a scratch repository outside this one, on the branch `factory/fq-1`, with a plan that carries the clause of a run and has three small tasks. The block of Task 1 names one Key Location fewer than the change needs. Task 2 needs a fact that only the log of Task 1 holds, such as a name Task 1 is free to choose. Task 3 has `Depends on: Task 1` and refers to what Task 1 created by task, not by place.
    - A fresh agent follows the generated skill with task number 1 in its prompt.
    - Clone the result with `git clone --depth 1`. A second fresh agent follows the skill in the clone with task number 2.
-   - Record both prompts, the two commits and the logs in the task log; the scratch repository is not committed.
+   - Clone that result the same way. A third fresh agent follows the skill in the clone with task number 3.
+   - Record the three prompts, the three commits and the logs in the task log; the scratch repository is not committed.
 
 **Acceptance**
 
@@ -424,8 +426,9 @@ Create the unattended skill for a task run. After this task a run executes one t
 - **T3-AC-08** — Given a scratch repository with a plan of two small tasks, an agent that follows `task-run` closes the first task with one such commit and a log with complete front matter, and its session shows no question.
 - **T3-AC-09** — Given a workspace whose history holds only the commit of the first task, a second run closes the second task and uses a fact that only the log of the first task holds.
 - **T3-AC-10** — Given a task block whose Key Locations are incomplete, a run closes the task and records what it found as an own decision.
+- **T3-AC-11** — Given a task block that names an earlier task which is not its direct predecessor, a run reads the log of that task and builds on what it created.
 
-T3-AC-04 was dropped at the checkpoint: the two front matter fields it covered have no consumer. T3-AC-05 to T3-AC-08 were T4-AC-01, T4-AC-03, T4-AC-05 and T4-AC-06.
+T3-AC-04 was dropped at the checkpoint: the two front matter fields it covered have no consumer. T3-AC-05 to T3-AC-08 were T4-AC-01, T4-AC-03, T4-AC-05 and T4-AC-06. T3-AC-11 was added after the first test point.
 
 Contributes to XC-02, XC-03, XC-05.
 
@@ -455,7 +458,7 @@ Run the generator with `--check`: it exits with 0. In the scratch repository of 
 - The caller in the playground is a stage skill, loaded in the same session before the branch is switched. It switches to the work branch before the phase Brief, runs its gate between Implement and Log, goes on only with `status=GREEN`, stops after the second verdict that is not green, and hands over after Commit. The gate is the caller's command; a plan does not name it.
 - The outcome of a task run is read from the work branch: the commit `task-<N>:` is there or it is not. A stop must therefore create no commit whose subject starts with `task-`.
 - Why staging by explicit path: gh-aw rewrites installed skill files and leaves them in the workspace of the agent, modified or untracked. A commit of the whole working tree would carry them into the pull request.
-- The plan of the first chain in the playground was written before Task 2.1: four of its quick functional checks need `npm start` and a browser, and its preamble names the caller's gate. A run has to cope with such a plan.
+- The plan of the first chain in the playground, issue 32 on `factory/fq-32`, was written at the pin of Task 2.1: every quick functional check is `npm test` with a sentence that names the test the task writes; the preamble names `npm test` and `npm run lint` and no gate; Tasks 2 to 5 have `Depends on: Task 1` and name its helpers by task, not by place, so for Tasks 3 to 5 the log of the direct predecessor does not hold them. A plan written by the interactive `/plan` still defines the check as a user action; the rule for a check that needs a person is for such a plan.
 - Copilot CLI appends a `Co-authored-by` line to a commit message by itself; the skill has no rule for it.
 - The rules of the interactive `/commit` that carry over: every staged path is explicit and traceable to the log, the subject is `task-N: <title>`, a body only for acceptance coverage other than passed, no push, no amend. Its confirmation, the session archive and casefile mode do not carry over.
 - `casefile check` runs the scripts under `docs/checks/` and reports when there are none; the log records its result.
