@@ -48,6 +48,9 @@ rules:
   conclude nothing from a commit you do not see.
 - **Home mode only.** A mode other than home stops the run. Sentences
   about casefile mode in included sections do not apply.
+- **Checks are the caller's.** A run does not run `casefile check`,
+  and its log does not name that command, not as "not run" either.
+  Sentences about it in included sections do not apply.
 - **Slash commands name the interactive counterparts.** `/start-task`,
   `/wrap-up`, `/commit` and `/review` in included sections are the
   skills of a session with a person; a run invokes none of them. What
@@ -56,6 +59,13 @@ rules:
 - **The reader is whoever reads the log.** Where an included section
   names the user as the reader of a briefing or a report, write for
   that reader.
+- **One phase at a time.** A phase is finished, and the results of its
+  calls are read, before the first call of the next phase. A step of
+  the caller between two phases is such a boundary as well: its result
+  is read before the run goes on. No call of a later phase is sent
+  together with a call of an earlier one, and no shell command holds
+  steps of two phases. A gate runs in a shell command of its own, in a
+  turn without a call that writes a file or commits.
 - **A stop ends the run.** No commit, nothing staged, and the final
   message says why.
 
@@ -98,12 +108,20 @@ such as its gate between Implement and Log.
    - Then write the log file: the front matter fields `stage`, `task`
      and `run`, the title, the section `Briefing`, and the section
      `Own decisions` with the differences from the Key Locations
-     first and the choices taken so far after them. No code changes
+     first and the choices taken so far after them. The file of this
+     phase ends after `Own decisions`: no later section, and neither
+     `gate` nor `outcome`, not as placeholders either. No code changes
      before that.
-2. **Implement.** Add or extend a test first where the task changes
-   behavior, then make the smallest change that fulfils the task
-   block. Run the task-local verification and `casefile check`; a
-   failing check is unfinished work.
+   - Close the phase with `git status --short`. Its output lists the
+     log and no other file of the task.
+2. **Implement.**
+   - Add or extend a test first where the task changes behavior, then
+     make the smallest change that fulfils the task block.
+   - Where the caller has a gate, that gate is the verification of the
+     run. `Test Evidence` holds its verdict line, a quick functional
+     check whose command the gate runs counts as run by the gate, and
+     the run reports no command the gate ran as its own.
+   - Without a gate, run the task-local verification yourself.
 3. **Log.** Append the further own decisions, write `Result` and the
    four sections under `## Log sections`, and complete the front
    matter with `gate` and `outcome`.
@@ -181,8 +199,11 @@ outcome: done                  # done | blocked
   said → done → why". A difference between the Key Locations of the
   block and the code is an entry as well, written as "plan said →
   found". Naming and formatting do not count. Decisions taken before
-  the first code change come first.
-- **Result.** Its content is that of `## Result report`. In its file
+  the first code change come first. An entry written in the phase
+  Brief is not rewritten: where the implementation took another way, a
+  further entry says so, written as "briefed → done → why".
+- **Result.** Its content is that of `## Result report`, with at least
+  one excerpt of the code as built. In its file
   count, `briefed` is the number of the briefing's line
   `Files planned`, and neither number counts the log. When the built
   runtime model differs from the diagram of the briefing, `Result`

@@ -353,6 +353,9 @@ such as its gate between Implement and Log.
     is stable.
   - The repository stays readable without credentials, and a pinned
     commit stays reachable from a branch.
+  - A task run does not run `casefile check`. A repository with checks
+    under `docs/checks` runs them in the gate of its caller, and a
+    gate of the caller is the verification of a task run.
 
 ## Evidence
 
