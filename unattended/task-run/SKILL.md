@@ -36,9 +36,9 @@ person drives. They are the included sections. Read them by these
 rules:
 
 - **Nobody answers.** A run shows no question and no approval wait.
-- **Decide and record.** Where an included section offers a choice,
-  gives a recommendation or expects an acceptance, take the option you
-  would recommend and record it under `Own decisions`.
+- **Decide and record.** Where an included section offers a choice or
+  gives a recommendation, take the option you would recommend and
+  record it under `Own decisions`.
 - **Inputs come from the prompt.** This skill reads no skill
   arguments.
 - **The plan block is the whole task.** The run fetches no issue, no
@@ -67,8 +67,9 @@ rules:
   together with a call of an earlier one, and no shell command holds
   steps of two phases. A gate runs in a shell command of its own, in a
   turn without a call that writes a file or commits.
-- **A stop ends the run.** No commit, nothing staged, and the final
-  message says why.
+- **A stop ends the run.** `## What stops a run` lists the stops, and
+  `## Blocked path` says how a stopped run ends: without a commit and
+  with a report.
 
 ## Work scope
 
@@ -98,12 +99,15 @@ such as its gate between Implement and Log.
 
 1. **Brief.**
    - Resolve the roots. If `mode` is not `home`, stop.
-   - Stop when the prompt names no task number, when
-     `docs/work/<scope>/plan.md` or the block of the task is missing,
-     or when the task is closed. Run
-     `git ls-files 'docs/work/<scope>/task-log/task-<N>-*.md'`: a path
-     in its output is the tracked log of a closed task. A directory
-     listing does not answer that.
+   - Stop when the prompt names no task number, or when
+     `docs/work/<scope>/plan.md` or the block of the task is missing.
+   - Run `git ls-files 'docs/work/<scope>/task-log/task-<N>-*.md'`. A
+     path in its output is the tracked log of a closed task: stop. A
+     directory listing does not answer that.
+   - Run
+     `git ls-files --others 'docs/work/<scope>/task-log/task-<N>-*.md'`.
+     It prints the untracked logs of the task. Several stop the run.
+     One is the leftover of an unfinished run: remove that file.
    - Follow steps 1 to 4 of `## Prepare the task`.
    - Where the task block names an earlier task, in `Depends on` or in
      an instruction, read the log of that task as well as the log of
@@ -162,9 +166,80 @@ such as its gate between Implement and Log.
    - No push and no amend. The final message names the commit and the
      log.
 
+## What stops a run
+
+Every stop of a run, in this one list:
+
+- The roots do not resolve, or the mode is not `home`.
+- The prompt names no task number, or the plan or the block of the
+  task is missing.
+- The task is closed, or it has several logs.
+- The task block lacks a requirement that only the spec or another
+  task holds.
+- The task block contradicts the code: it requires something the code
+  rules out, or it builds on something that does not exist and that
+  the task does not create.
+- The task grows past about ten files, or its runtime model needs more
+  than one diagram.
+- A third deviation from what the instructions or the acceptance of
+  the block call for, before the first code change. Deviations are
+  counted as step 4 counts plan amendments; a location found elsewhere
+  does not count.
+- No concrete output would prove that the task worked.
+- A criterion stays `skipped` without a deliberate scope decision.
+- The caller stops the run between two phases, such as after a gate
+  that is not green twice.
+
+No stop:
+
+- Key Locations that are incomplete or lie elsewhere. The phase Brief
+  records each difference as an own decision.
+- A quick functional check that needs a person.
+  `## Where the included sections expect a person` says what the run
+  does instead.
+
+## Blocked path
+
+A stopped run makes no commit, stages nothing, leaves `plan.md`
+untouched and reverts no change it made. Its final message is the
+blocked report, in three parts:
+
+1. **Reason.** One sentence: the task, and the stop of
+   `## What stops a run` that ended the run.
+2. **Evidence,** by the kind of stop:
+   - *Plan and code:* "plan block says → code shows", with paths.
+   - *The caller:* the caller's lines verbatim, such as the verdict
+     lines that were not green, and what the run changed between
+     them. Each verdict is a line of its own, also where two verdicts
+     read the same.
+   - *The first checks of the phase Brief:* the path or the output
+     that shows the stop, such as the path of the tracked log.
+3. **Proposal.** Where a changed plan lets the task finish: the plan
+   change as task blocks in the format of the plan, either the changed
+   block of the task or the blocks `N.1`, `N.2` that split it.
+   Otherwise one sentence on what stands in the way.
+
+The log file of the task exists from the end of the phase Brief. A
+stop after that ends in the log as well: set `outcome: blocked`, write
+`gate` with the last verdict line of the caller or `none`, append the
+report as `### Blocked` after the last section the file holds, and
+leave the file untracked. A stop of the caller between two phases
+takes this path too. A stop before the log exists writes no log: the
+report is the final message alone.
+
 ## Where the included sections expect a person
 
-For the cases that do not stop a run:
+The cases that stop a run:
+
+- **A larger task that needs an acceptance.** Nobody accepts, so the
+  run stops.
+- **A step that says to stop and propose a split or a plan
+  amendment.** The run stops, and the proposal is the third part of
+  the blocked report. Key Locations that are incomplete or lie
+  elsewhere are the exception: the phase Brief says what a run does
+  with them.
+
+The cases that do not stop a run:
 
 - **More relevant logs than the cap.** The cap holds, and the briefing
   names the unread candidates.
@@ -226,6 +301,9 @@ outcome: done                  # done | blocked
   runtime model differs from the diagram of the briefing, `Result`
   shows it as built.
 - **Shared sections.** The four sections under `## Log sections`.
+- **Blocked.** Only the log of a stopped run holds `outcome: blocked`
+  and a section `### Blocked`; `## Blocked path` says how both are
+  written.
 - **Not part of this log:** a status in prose, a separate
   `Runtime model` section, files read, a review focus, open issues
   with a promotion rule, the git state, sessions, session markers,
