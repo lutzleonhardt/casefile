@@ -43,6 +43,12 @@ Decided at the checkpoint on 2026-12-10, from the playground's first real plan r
     - `start-task`: the block holds the sections `Prepare the task` (steps 1 to 4), `Briefing` and `Result report`; steps 5 to 7 follow the marker and refer to them.
     - `wrap-up`: the block holds `Files Modified`, `Test Evidence`, `Acceptance Coverage` and `Context for Next Task`. They have to stand together, so a new interactive log lists its sections in a new order, with the decisions first as in the log of a run (see "Changes to the interactive skills"). Not taken: keeping the old order through a separate list of section names, which would state the order twice.
 
+Decided after the second test point, on 2026-12-11, from the playground's first chain of task runs. Their record is `docs/work/master/task-log/task-13.1-task-run-green-path.md` in `jira-clone-angular`, "What the task runs show, for the kit".
+
+20. **A run does not run `casefile check`** (user, 2026-12-11). A check comes from a correction a person made in a session; a run has nobody who corrects, so no check arises in a run. Where a repository has checks, they apply to a run like a lint rule, and the place that applies them is the gate of the caller, not a further instruction of this skill: the repository of the chain had no check, and one of five runs reported a result for the command without running it. This narrows decision 7 for `task-run`, which calls `casefile root -v` and `casefile why`.
+21. **A gate of the caller is the verification of a task run.** Every run of the chain read it that way: the gate ran the whole suite, and no run executed a test of its own before it. The log holds the verdict line, and the run reports no command the gate ran as its own. Without a gate the run verifies its task itself.
+22. **The skill states an order; a state is checked by the caller.** A script checks a state at one moment, not an order. What can be checked that way belongs to the caller: the state of the log when the gate runs, the files of a commit against `Files Modified`, a commit only after a green verdict. Where the caller checks decides how far the check depends on the agent. The playground's agent calls the gate itself, inside its session: the verdict is deterministic, the call is an instruction of the stage skill. A commit hook acts when the agent commits, and a job after the run acts without the agent. The kit adds no such check, and the CLI does not change (decision 7). That the briefing stood before the first code change can be seen by a script at the phase boundary and not repaired afterwards, so it stays a rule of the skill.
+
 Not to reopen: a permanent branch for the variant, a mode switch inside each interactive skill, full hand-maintained copies, a canon check instead of the generator, a local check script for drift next to the CI step.
 
 ## Layout
@@ -230,16 +236,22 @@ How each wait point of the interactive skills maps:
 
 **Inputs from the prompt:** the task number; optionally the link of the run and, between the phases Implement and Log, the verdict line of the caller's gate. A missing optional input is written as `none`.
 
-**Phases.** The names are fixed so that a caller can refer to them; the caller may place steps of its own between two phases.
+**Phases.** The names are fixed so that a caller can refer to them; the caller may place steps of its own between two phases. One phase at a time: a phase is finished, and the results of its calls are read, before the first call of the next, and a step of the caller between two phases is such a boundary as well.
 
-1. **Brief.** Resolve the roots. Stop when the plan or the task block is missing, when the prompt names no task number, or when the task is closed: its log is tracked (decision 13). An untracked log of this task is the leftover of an unfinished run and is removed. Then follow the section `Prepare the task` of the shared block: load the preamble and the task block, read the log of the predecessor, check the history and prepare the implementation. Where the task block names an earlier task, in `Depends on` or in an instruction, the run reads the log of that task as well: a plan for runs refers to what an earlier task created by task, not by place, and that task need not be the predecessor. The task block is the coarse direction (decision 15), so the run locates the code itself before it briefs. Write the log file with its front matter, the section `Briefing` and the own decisions taken so far. No code changes before the briefing is written; afterwards the briefing is never rewritten.
-2. **Implement.** Add or extend a test first where the task changes behavior, then make the smallest change that fulfils the task block. Run the task-local verification and `casefile check`. A failing check is unfinished work.
+1. **Brief.** Resolve the roots. Stop when the plan or the task block is missing, when the prompt names no task number, or when the task is closed: its log is tracked (decision 13). An untracked log of this task is the leftover of an unfinished run and is removed. Then follow the section `Prepare the task` of the shared block: load the preamble and the task block, read the log of the predecessor, check the history and prepare the implementation. Where the task block names an earlier task, in `Depends on` or in an instruction, the run reads the log of that task as well: a plan for runs refers to what an earlier task created by task, not by place, and that task need not be the predecessor. The task block is the coarse direction (decision 15), so the run locates the code itself before it briefs. Write the log file with the front matter fields `stage`, `task` and `run`, the section `Briefing` and the own decisions taken so far. It ends there: no later section, and neither `gate` nor `outcome`, not as placeholders either. The phase closes with `git status --short`, which lists the log and no other file of the task. No code changes before the briefing is written; afterwards the briefing is never rewritten.
+2. **Implement.** Add or extend a test first where the task changes behavior, then make the smallest change that fulfils the task block. Where the caller has a gate, that gate is the verification of the run (decision 21); without one the run executes the task-local verification itself. A failing verification is unfinished work. A run does not run `casefile check` (decision 20).
 3. **Log.** Complete the log: further own decisions, `Result`, and the shared sections. Complete the front matter.
 4. **Commit.** One commit of the log and the files it lists.
 
 **What stops a run.** A missing plan, task block or task number; a closed task; several logs of the task; a requirement the task block lacks and only the spec or another task holds; a task block that contradicts the code; a task that grows past about ten files or needs more than one diagram for its runtime model; a third deviation from the instructions or the acceptance of the block before the first code change; no concrete proof of success; a criterion left `skipped` without a deliberate scope decision; and a stop of the caller between two phases, such as a gate that is not green twice. Incomplete Key Locations and a quick functional check that needs a person are no stops.
 
-**Blocked path.** On a stop the run commits nothing, stages nothing and leaves `plan.md` untouched. Its final message is the blocked report: the reason in one sentence, the evidence as "plan block says → code shows" with paths, and the proposed plan change as task blocks in the plan's own format. When the log file already exists, the run sets `outcome: blocked`, appends the report as `### Blocked` and leaves the file uncommitted. The report is text; the caller provides the channel for it. In the playground that is the agent's own comment, not the comment of the end job.
+**Blocked path.** On a stop the run commits nothing, stages nothing and leaves `plan.md` untouched. Its final message is the blocked report, in three parts:
+
+- The reason, in one sentence.
+- The evidence, by the kind of stop. For a stop that comes from plan and code: "plan block says → code shows" with paths. For a stop of the caller: the caller's lines verbatim, such as each verdict line that was not green, and what the run changed between them. For a stop of the first checks of the phase Brief: the path or the output that shows it.
+- The proposal. Where a changed plan lets the task finish: the plan change as task blocks in the plan's own format. Otherwise one sentence on what stands in the way.
+
+When the log file already exists, the run sets `outcome: blocked`, writes the last verdict line into `gate` when the caller gave one, appends the report as `### Blocked` and leaves the file uncommitted. The report is text; the caller provides the channel for it. In the playground that is the agent's own comment, not the comment of the end job.
 
 **Task log.** `docs/work/<scope>/task-log/task-{N}-{slug}.md`, in this order:
 
@@ -264,11 +276,11 @@ outcome: done                  # done | blocked
 
 - **Front matter.** Five flat fields, one line each, valid YAML (decision 16). `gate` is written in double quotes, because a verdict line contains `: `. Briefing and result exist only in the log.
 - **Briefing.** The reading order of the interactive briefing without its last part: what changes and why, the runtime model when the task has one, how it fits together, the quick functional check; carried by one or two short code excerpts. It ends with the line `Files planned: <n>`.
-- **Own decisions.** Numbered entries `D1`, `D2`, …; `none` when there is none. An entry is a choice between valid implementations that the task block left open and that a reviewer could reasonably have made differently, or a deviation from the task block ("plan said → done → why"). Naming and formatting do not count. Decisions taken before the first code change come first; this section replaces "Decisions before starting" of the interactive briefing and `Key Decisions` and `Plan deviations` of the interactive log.
-- **Result.** The interactive result report: the outcome and the central mechanism in a few excerpts of the actual code, deviations from the briefing with reasons, verification and open points in a few lines, the file count against the briefing, and the quick functional check as it was run. A check that needs a person or a browser is reported as not run, with the reason. When the built runtime model differs from the briefing's diagram, `Result` shows it as built.
+- **Own decisions.** Numbered entries `D1`, `D2`, …; `none` when there is none. An entry is a choice between valid implementations that the task block left open and that a reviewer could reasonably have made differently, or a deviation from the task block ("plan said → done → why"). Naming and formatting do not count. Decisions taken before the first code change come first, and an entry written in the phase Brief is not rewritten: where the implementation took another way, a further entry says so. This section replaces "Decisions before starting" of the interactive briefing and `Key Decisions` and `Plan deviations` of the interactive log.
+- **Result.** The interactive result report: the outcome and the central mechanism with at least one excerpt of the code as built, deviations from the briefing with reasons, verification and open points in a few lines, the file count against the briefing, and the quick functional check as it was run. A check whose command the caller's gate runs counts as run by the gate. A check that needs a person or a browser is reported as not run, with the reason. When the built runtime model differs from the briefing's diagram, `Result` shows it as built.
 - **Shared sections.** `Files Modified`, `Test Evidence`, `Acceptance Coverage` and `Context for Next Task` as the interactive log defines them.
 - **Not part of this log:** `Status` as prose, a separate `Runtime model` section, `Files Read`, `Review Focus`, `Open Issues` with its promotion rule, `Git State`, `Sessions`, session markers, merge rules.
-- **Size.** Orientation: at most 6 KB. The interactive logs of the playground have 12 to 48 KB.
+- **Size.** Orientation: at most 6 KB. The interactive logs of the playground have 12 to 48 KB; the logs of its first chain of task runs have 2.3 to 3.0 KB, for tasks of three to eight files.
 
 **Commit.**
 
@@ -372,9 +384,11 @@ Seen in the playground's runs; the README states it for other consumers.
    |---|---|
    | `plan-run` follows what the runs showed: closed tasks from the tree, the rules of a plan for runs, the stop for a spec without work | A plan run on a new issue: its quick functional checks are commands, the plan names no gate, the run reads no comments |
    | `start-task` and `wrap-up` get their shared block; `task-run` runs its green path from Brief to Commit | `factory:implement` on the planned feature issue: one commit with code and log per task |
-   | `task-run` gets its stops and the blocked path | A task that cannot be made green, then a changed plan and the next run. This is the first plan run that amends a plan with closed tasks |
+   | `task-run` follows what the chain of the second test showed, then gets its stops and the blocked path | A task that cannot be made green, then a changed plan and the next run. This is the first plan run that amends a plan with closed tasks |
 
 The first test ran on 2026-12-10 on the pin `987782f`. Its record is `docs/work/master/task-log/chore-kit-pin-first-test-point.md` in `jira-clone-angular`, "What the plan run shows, for the kit". For `task-run` it added one rule, the log of a named earlier task in the phase Brief.
+
+The second test ran on 2026-12-10 on the pin `8e84e4d`: a chain of five task runs on one issue. Its record is `docs/work/master/task-log/task-13.1-task-run-green-path.md` in `jira-clone-angular`, "What the task runs show, for the kit". Every run closed its task with one commit of code and log. Three of five did not write the briefing before the first code change, and no run met a stop. Decisions 20 to 22 are the result. For `task-run` it added the rule of one phase at a time, the state of the log after the phase Brief, and the report of a blocked run by kind of stop.
 
 The work branch is merged to `main` after the playground's last test, by decision 17.
 
@@ -397,11 +411,11 @@ Follow-ups outside the kit:
 - `software-factory/design/target-design-and-roadmap.md`, line 283: the sentence about the mode belonging to the casefile skills themselves needs the new form.
 - `jira-clone-angular/docs/work/master/plan.md`, Task 13: it still names the interactive skills. It has to name `task-run`, be cut along the test points of stage 2 (green path first, blocked path second) and move the pin before each test. Its stage skills say that a run reads no comments.
 - `jira-clone-angular/docs/specs/playground-second-slice.md`: the table of building blocks and requirement 10 name the interactive skills as well.
+- `jira-clone-angular/docs/work/master/plan.md`, Task 13.2: its stage skill takes the form of the report after a stop from `task-run`. What a script can check is the playground's (decision 22), and `casefile check` becomes a check of its gate once the repository holds a check under `docs/checks` (decision 20).
 
 ## Open points
 
 - **Wait-phrase scan.** Added in this spec; it was not part of the earlier agreement.
 - **Spec too large for one plan.** `plan-run` plans the first part that stands on its own. No real run has met such a spec, so whether a stop would serve better is still open.
-- **Log size.** 6 KB is an estimate; the second test point of stage 2 measures it.
 - **A plan with closed tasks.** No real run has amended one. The third test point of stage 2 is the first.
 - **A task commit without its log.** A commit `task-<N>:` made by hand without the log leaves the task open for a run (decision 13). No run makes such a commit.

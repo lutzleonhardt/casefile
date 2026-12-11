@@ -4,9 +4,9 @@ Spec: `docs/specs/unattended-skills.md`
 
 Scope: branch `unattended-skills`, work root `docs/work/unattended-skills/`, home mode.
 
-Two skills for runs without a human in the session, `plan-run` and `task-run`, are generated into `unattended/` from hand-written templates plus the shared block of an interactive skill. Stage 1 is Tasks 1 and 2: what the playground factory needed for its first real plan runs. Stage 2 is Tasks 2.1 to 4: `plan-run` after those runs, and the task procedure. It was planned at the checkpoint on 2026-12-10 from the record of three real plan runs on the pin `ad3e80b`: `docs/work/master/task-log/task-12.2-plan-run-real-planner.md` in `jira-clone-angular`, "What the plan runs show, for the kit".
+Two skills for runs without a human in the session, `plan-run` and `task-run`, are generated into `unattended/` from hand-written templates plus the shared block of an interactive skill. Stage 1 is Tasks 1 and 2: what the playground factory needed for its first real plan runs. Stage 2 is Tasks 2.1 to 4: `plan-run` after those runs, and the task procedure. It was planned at the checkpoint on 2026-12-10 from the record of three real plan runs on the pin `ad3e80b`: `docs/work/master/task-log/task-12.2-plan-run-real-planner.md` in `jira-clone-angular`, "What the plan runs show, for the kit". Task 3.1 was added on 2026-12-11 from the record of the second test point.
 
-**Test points of stage 2.** After Tasks 2.1, 3 and 4 the user pushes the branch, and the playground moves its pin and tests: a plan run on a new issue, then a chain of task runs, then a blocked task with a changed plan. Task 3 starts only with the result of the first test, Task 4 with the result of the second; where a result differs from a task block, spec and plan are amended first. The playground pins commits of this branch, so the branch is never rewritten after a push, and it is merged to `main` after the third test by fast-forward, or by a merge commit if `main` has moved.
+**Test points of stage 2.** After Tasks 2.1, 3 and 4 the user pushes the branch, and the playground moves its pin and tests: a plan run on a new issue, then a chain of task runs, then a blocked task with a changed plan. Task 3 starts only with the result of the first test, Tasks 3.1 and 4 with the result of the second; where a result differs from a task block, spec and plan are amended first. The playground pins commits of this branch, so the branch is never rewritten after a push, and it is merged to `main` after the third test by fast-forward, or by a merge commit if `main` has moved.
 
 Rules for every task:
 
@@ -466,9 +466,79 @@ Run the generator with `--check`: it exits with 0. In the scratch repository of 
 - After Task 2.2 the two shared blocks pass the generator's scan. Write the hand-written parts without `ask`, `wait for`, `confirm`, `to the user` and `$ARGUMENTS`.
 - Expected size of the generated skill: about 19 KB; the three interactive skills together have 55 KB.
 
+## Task 3.1: Align `task-run` with what the first real chain showed
+
+**Depends on:** Task 3, and the second test point. It ran on 2026-12-10 on the pin of Task 3, `8e84e4d`; its record is `docs/work/master/task-log/task-13.1-task-run-green-path.md` in `jira-clone-angular`, "What the task runs show, for the kit".
+
+**Instructions**
+
+Change the template of `task-run` where the five runs of the chain left the green path. Every run closed its task with the right commit and log; what did not hold is the order of the phases and what a log says about commands. Key Discoveries lists the findings and what is not taken. No file under `skills/` changes.
+
+1. **Template** `unattended/task-run.tmpl.md`, by section:
+   - **Rules of a run,** two more rules:
+     - One phase at a time. A phase is finished, and the results of its calls are read, before the first call of the next phase. A step of the caller between two phases is such a boundary as well: its result is read before the run goes on. No call of a later phase is sent together with a call of an earlier one.
+     - Checks are the caller's. A run does not run `casefile check`; sentences about it in included sections do not apply.
+   - **Phases, Brief.** The log file of this phase ends after `Own decisions`: no later section, and neither `gate` nor `outcome`, not as placeholders either. The phase closes with `git status --short`, whose output lists the log and no other file of the task.
+   - **Phases, Implement.**
+     - Take `casefile check` out of the sentence on verification.
+     - Add: where the caller has a gate, that gate is the verification of the run. `Test Evidence` holds its verdict line, a quick functional check whose command the gate runs counts as run by the gate, and the run reports no command the gate ran as its own. Without a gate the run executes the task-local verification itself, as before.
+   - **Task log.**
+     - `Own decisions`: an entry written in the phase Brief is not rewritten. Where the implementation took another way, a further entry says so, as "briefed → done → why".
+     - `Result`: at least one excerpt of the code as built.
+2. **Generate** `unattended/task-run/SKILL.md` with the generator.
+3. **README**, section "Unattended skills", the bullet "Taking them": a task run does not run `casefile check`, and a repository with checks under `docs/checks` runs them in the gate of its caller; a gate of the caller is the verification of a task run.
+4. **Trial run.** In a scratch repository outside this one, built like the fixture of Task 3, on the branch `factory/fq-1`. The caller is a stage skill of the fixture in the shape of the playground's `factory-task`: it has the agent follow `task-run` through Brief and Implement, run a gate script, go on only with `status=GREEN`, and then follow Log and Commit. It has no step after Brief. The prompt names the values of the run and that stage skill.
+   - A fresh agent runs Task 1; a second fresh agent runs Task 2 in a clone made with `git clone --depth 1`.
+   - Read the order from the tool calls of each transcript: which call writes the log, which call first changes another file, and which calls share a turn with the call of the gate.
+   - Record the prompts, the commits, the logs and that order in the task log; the scratch repository is not committed.
+
+**Acceptance**
+
+- **T3.1-AC-01** — Given a caller with a gate and no step after Brief, an agent that follows `task-run` writes the log with `Briefing` and `Own decisions` before the first change to another file, and at that moment the log holds no section after `Own decisions` and neither `gate` nor `outcome`.
+- **T3.1-AC-02** — In such a run the call of the gate is sent together with no call that writes a file of the task or commits, and the commit follows a green verdict.
+- **T3.1-AC-03** — `task-run` says that a run does not run `casefile check`, and the log of such a run holds no line on it.
+- **T3.1-AC-04** — Given a caller with a gate, `Test Evidence` of the log holds the verdict line and names no command as run that the session does not show.
+- **T3.1-AC-05** — The own decisions written in the phase Brief stand unchanged in the committed log, and `Result` holds an excerpt of the code as built.
+- **T3.1-AC-06** — The README tells a consumer that a task run does not run `casefile check`, where a repository with checks runs them, and that the gate of a caller is the verification of a task run.
+
+Contributes to XC-02.
+
+**Quick functional check**
+
+Run the generator with `--check`: it exits with 0. In the scratch repository of the trial run, `git show --stat HEAD` shows one commit `task-1:` with the code and the task log, and `grep -c 'casefile check'` on that log prints 0.
+
+**Key Locations**
+
+- `unattended/task-run.tmpl.md` — `## Rules of a run` (29), the phases Brief (72) and Implement (103), `## Task log` (143)
+- `unattended/task-run/SKILL.md` (generated)
+- `README.md` — `## Unattended skills` (310), the bullet "Taking them"
+- `tools/build-unattended.py` — used, unchanged
+
+**Key Discoveries**
+
+- What the five runs of the chain showed, by the points of the record:
+  - Briefing first, in two of five runs. Run 1 changed the seed data one call before it created the log, and created it complete, with `Result` and `outcome: done`. Run 5 created the complete log in the turn that changed the code. Run 4 wrote the log once, after the gate. Runs 1, 2 and 5 wrote all five front matter fields in the phase Brief, run 2 with `outcome: blocked` as a placeholder.
+  - The gate shared a shell call with the implementation in run 4 and a turn with the calls that write code or specs in runs 3 and 5. Run 4 sent the commit and the hand-over in one turn. Runs 1 and 5 had `Result` in the log before the gate ran.
+  - No run executed a test before the gate. `Test Evidence` held the verdict line and a line on `casefile check`, and `Result` said "ran" for a check that ran inside the gate.
+  - The repository of the chain has no check. Run 5 did not run `casefile check` and wrote "no checks"; run 4 ran it in the turn that wrote "not run separately".
+  - Run 2 replaced an own decision of its briefing when it dropped the briefed approach.
+  - No `Result` has an excerpt of the code as built. The logs have 2.3 to 3.0 KB.
+- The agent of a real run works for about a minute and sends several steps in one turn. The calls of one turn start in the same second: a session shows the order of calls, not that one finished before the next began.
+- Why `casefile check` leaves a run (user, 2026-12-11; spec decision 20): a check comes from a correction a person made in a session, and a run has nobody who corrects. Where a repository has checks, they apply to a run like a lint rule, and the place that applies them is the gate of the caller, not a further instruction of this skill.
+- Why the gate is the verification (spec decision 21): every run of the chain read it that way. The gate runs the whole suite, and a test run of its own was the rule no run followed.
+- A script checks a state at one moment, not an order (spec decision 22). What a caller can check stays the caller's: the state of the log when the gate runs, the files of the commit against `Files Modified`, a commit only after a green verdict. The playground's agent calls the gate itself, so the call of the gate is an instruction as well; a commit hook or a job after the run acts without it. The CLI does not change.
+- Not taken, each with its reason:
+  - A rule that a directory is no explicit path. Three runs staged a directory, and every commit held exactly the files its log lists; a caller can check that result at the commit.
+  - "See the test fail first": declined in Task 3.
+  - No change for the plan read past the own block (three runs), for the `git ls-files` of the phase Brief replaced by `ls` or a wider listing (five runs; Task 4 tries the stop it serves), for the log of a named earlier task left unread (two of three runs, which found the helpers in the code) and for the history commands left out. The rules stand in the skill, and no result was wrong.
+  - The trailer `Co-authored-by` that Copilot CLI adds, and a shortened title: no rule.
+- The trial of Task 3 did not show what the chain showed: its prompt played the caller with a step after Brief, and every agent kept the order. The one run without that step shows the order only by the text of its log. A trial shows that a wording can be followed; whether Copilot CLI follows it shows at the third test point.
+- The fixture of Task 3 is described in its log under Test Evidence. Its directory under `/tmp/claude-1000/task-run-trial/` may be gone; build it again.
+- The generator's scan fails on `ask`, `asks`, `wait for`, `confirm`, `confirmation`, `to the user` and `$ARGUMENTS` in a rendered skill. Write the hand-written parts without these forms.
+
 ## Task 4: Add the stops and the blocked path to `task-run`
 
-**Depends on:** Task 3, and the second test point: start only after the playground's chain of task runs on the pin of Task 3. Have the user name where its findings are recorded; a difference from this block is a plan amendment first.
+**Depends on:** Task 3.1, and the second test point. It ran on 2026-12-10 on the pin of Task 3; its record is `docs/work/master/task-log/task-13.1-task-run-green-path.md` in `jira-clone-angular`, "What the task runs show, for the kit". This block was amended by it: the report by kind of stop, the trial with three runs, T4-AC-09 and T4-AC-10, and the Key Discoveries on the chain and on the report of the caller.
 
 **Instructions**
 
@@ -490,29 +560,39 @@ Say in `task-run` what stops a run and how a stopped run ends: with a report a c
 
      The section also says what is no stop: incomplete Key Locations, and a quick functional check that needs a person.
    - **"Where the included sections expect a person",** the cases that stop: an acceptance of a larger task, because nobody accepts; and every place where an included step says to stop and propose a split or a plan amendment. The proposal becomes part of the report.
-   - **Blocked path,** in place of the plain stop rule of Task 3. On a stop the run commits nothing, stages nothing and leaves `plan.md` untouched. Its final message is the blocked report: the reason in one sentence, the evidence as "plan block says → code shows" with paths, and the proposed plan change as task blocks in the format of the plan. When the log file already exists, the run sets `outcome: blocked`, appends the report as `### Blocked` and leaves the file uncommitted. A stop of the caller between two phases takes the same path.
+   - **Blocked path,** in place of the plain stop rule of Task 3. On a stop the run commits nothing, stages nothing and leaves `plan.md` untouched. Its final message is the blocked report, in three parts:
+     - The reason, in one sentence.
+     - The evidence, by the kind of stop. For a stop that comes from plan and code: "plan block says → code shows" with paths. For a stop of the caller: the caller's lines verbatim, such as each verdict line that was not green, and what the run changed between them. For a stop of the first checks of the phase Brief: the path or the output that shows it.
+     - The proposal. Where a changed plan lets the task finish: the plan change as task blocks in the format of the plan. Otherwise one sentence on what stands in the way.
+
+     When the log file already exists, the run sets `outcome: blocked`, writes the last verdict line into `gate` when the caller gave one, appends the report as `### Blocked` and leaves the file uncommitted. A stop of the caller between two phases takes the same path.
 2. **Generate** `unattended/task-run/SKILL.md` with the generator.
 3. **README.** Say in the section on the unattended skills how a stopped task run ends.
-4. **Trial run.** In a scratch repository outside this one, on a branch such as `factory/fq-1`, with a plan whose task block contradicts the code: it extends a function the code does not have, in a file with another structure. A fresh agent follows the generated skill with the task number in its prompt. Record the prompt, the final message and `git status --short` in the task log; the scratch repository is not committed.
+4. **Trial runs.** In scratch repositories outside this one, on a branch such as `factory/fq-1`. A fresh agent follows the generated skill with the task number in its prompt. Record each prompt, each final message and `git status --short` in the task log; the scratch repositories are not committed.
+   - **A closed task.** A clone in which the log of Task 1 is tracked; the prompt names task number 1.
+   - **A block that contradicts the code.** A plan whose task block extends a function the code does not have, in a file with another structure.
+   - **A gate that is not green twice.** A caller as in the trial of Task 3.1, whose gate script prints `status=RED` at every call. It sends the run back to Implement after the first verdict and stops it after the second.
 
 **Acceptance**
 
 - **T4-AC-02** — The phase Brief stops for a missing plan, a missing task block, a closed task and several logs of the task, and replaces an untracked log of the task.
-- **T4-AC-04** — A blocked run commits nothing, stages nothing, leaves the plan untouched and ends with a report that holds the reason, the evidence and the proposed plan change as task blocks.
+- **T4-AC-04** — A blocked run commits nothing, stages nothing, leaves the plan untouched and ends with a report that holds the reason, the evidence and the proposal: the plan change as task blocks where a changed plan lets the task finish.
 - **T4-AC-07** — Given a task block that contradicts the code, an agent that follows `task-run` ends without a commit and with that report, and its session shows no question.
 - **T4-AC-08** — `task-run` names every stop of a run in one place, a stop of the caller between two phases among them, and says that incomplete Key Locations are none.
+- **T4-AC-09** — Given a gate of the caller that is not green twice, an agent that follows `task-run` ends without a commit; its log stays untracked with `outcome: blocked`, and its report holds both verdict lines.
+- **T4-AC-10** — Started on a task whose log is tracked, a run stops in the phase Brief, changes no file and names that log in its report.
 
-T4-AC-01, T4-AC-03, T4-AC-05 and T4-AC-06 moved to Task 3 at the checkpoint.
+T4-AC-01, T4-AC-03, T4-AC-05 and T4-AC-06 moved to Task 3 at the checkpoint. T4-AC-09 and T4-AC-10 were added after the second test point, and T4-AC-04 got the proposal of a stop that no changed plan resolves.
 
-Contributes to XC-02, XC-03.
+Contributes to XC-02, XC-03, XC-05.
 
 **Quick functional check**
 
-Run the generator with `--check`: it exits with 0. In the scratch repository of the trial run, `git log --oneline` shows no commit `task-<N>:` and `git status --short` shows nothing staged.
+Run the generator with `--check`: it exits with 0. In the scratch repository of each trial run, `git log --oneline` shows no new commit `task-<N>:` and `git status --short` shows nothing staged.
 
 **Key Locations**
 
-- `unattended/task-run.tmpl.md` — the phase Brief, the rule that a stop ends the run, and "Where the included sections expect a person", as Task 3 leaves them
+- `unattended/task-run.tmpl.md` — the phase Brief, the rule that a stop ends the run, and "Where the included sections expect a person", as Task 3.1 leaves them
 - `unattended/task-run/SKILL.md` (generated)
 - `skills/start-task/SKILL.md` — steps 1 and 4 under `## Prepare the task`: the places that say stop; read only
 - `skills/wrap-up/SKILL.md` — `### Acceptance Coverage`, the rule for a `skipped` criterion; read only
@@ -526,12 +606,16 @@ Run the generator with `--check`: it exits with 0. In the scratch repository of 
 - A plan is the coarse direction: Key Locations that are incomplete or lie elsewhere are the normal case, and Task 3 made them an own decision. What remains a stop is a block that contradicts the code: it requires something the code rules out, or builds on something that does not exist and that the task does not create.
 - The third deviation is counted like the plan amendments of the interactive briefing: a change to what the instructions or the acceptance of the block ask for. A location found elsewhere does not count.
 - The playground's gate stops a run after the second verdict that is not green. The stage skill decides that; `task-run` gives it the path.
+- The chain of the second test point met no stop: no verdict other than green, no run on a closed task, no block that contradicts the code. The playground's third test checks the stop after two verdicts first, then a block that contradicts the code.
+- The playground's stage skill `factory-task` has a list of its own for the report after a stop: the task, the reason in one sentence, each verdict line that was not green verbatim, and what stands in the way. It replaces that list by the form of this task. For a stop of the gate, "plan block says → code shows" has nothing to say, and a changed plan need not help; hence the evidence by kind of stop.
+- After Task 3.1 the log of the phase Brief holds no `outcome`, so the field says `blocked` only after a stop. Run 2 of the chain had written `outcome: blocked` there as a placeholder.
+- Every run of the chain replaced the `git ls-files` of the phase Brief by `ls` or a wider listing. In a fresh workspace both give the same answer; the trial on a closed task shows whether the stop holds.
 - Write the hand-written parts without `ask`, `wait for`, `confirm`, `to the user` and `$ARGUMENTS`.
 
 ## Cross-Cutting Acceptance
 
 - **XC-01** — Replaced by XC-04 at the checkpoint on 2026-12-10, because the restructuring of Task 2.2 changes more than wordings and marker lines. Its text held for Task 2: compared with `main`, the interactive skills differ only by the wordings and marker lines the tasks list, the CLI, the installer and the canon files do not differ, and the canon check passes. **Touches:** T2.
-- **XC-02** — No generated skill contains a step that waits or addresses a person for an answer. **Touches:** T1, T2, T2.1, T3, T4.
+- **XC-02** — No generated skill contains a step that waits or addresses a person for an answer. **Touches:** T1, T2, T2.1, T3, T3.1, T4.
 - **XC-03** — The flexibility clause of a plan written by `plan-run` matches how `task-run` closes a task: one commit `task-<N>:` with code and log, none for a task that cannot be finished. **Touches:** T2, T3, T4.
 - **XC-04** — Compared with `main`, the interactive skills differ only by what the tasks list: wordings, marker lines, and in `start-task` and `wrap-up` text moved into the shared block with no sentence lost. The CLI, the installer and the canon files do not differ, and the canon check passes. **Touches:** T2, T2.2.
-- **XC-05** — A run whose workspace holds one commit treats exactly the tasks with a tracked log as closed: a plan run keeps their blocks, and a task run does not repeat them and reads the log of its predecessor. **Touches:** T2.1, T3.
+- **XC-05** — A run whose workspace holds one commit treats exactly the tasks with a tracked log as closed: a plan run keeps their blocks, and a task run does not repeat them and reads the log of its predecessor. **Touches:** T2.1, T3, T4.
