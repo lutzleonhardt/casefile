@@ -4,13 +4,13 @@ Spec: `docs/specs/unattended-skills.md`
 
 Scope: branch `unattended-skills`, work root `docs/work/unattended-skills/`, home mode.
 
-Two skills for runs without a human in the session, `plan-run` and `task-run`, are generated into `unattended/` from hand-written templates plus the shared block of an interactive skill. Stage 1 is Tasks 1 and 2: what the playground factory needed for its first real plan runs. Stage 2 is Tasks 2.1 to 4: `plan-run` after those runs, and the task procedure. It was planned at the checkpoint on 2026-12-10 from the record of three real plan runs on the pin `ad3e80b`: `docs/work/master/task-log/task-12.2-plan-run-real-planner.md` in `jira-clone-angular`, "What the plan runs show, for the kit". Task 3.1 was added on 2026-12-11 from the record of the second test point.
+Two skills for runs without a human in the session, `plan-run` and `task-run`, are generated into `unattended/` from hand-written templates plus the shared block of an interactive skill. Stage 1 is Tasks 1 and 2: what the playground factory needed for its first real plan runs. Stage 2 is Tasks 2.1 to 4: `plan-run` after those runs, and the task procedure. It was planned at the checkpoint on 2026-12-10 from the record of three real plan runs on the pin `ad3e80b`: `docs/work/master/task-log/task-12.2-plan-run-real-planner.md` in `jira-clone-angular`, "What the plan runs show, for the kit". Task 3.1 was added on 2026-12-11 from the record of the second test point. Stage 3 is Tasks 4.1 to 6: the review of a task inside its run, stage 3a of the spec. It was planned on 2026-12-12 from the record of the third test point and from the requirements of the playground's third slice. The quality check, stage 3b, is not planned yet.
 
-**Test points of stage 2.** After Tasks 2.1, 3 and 4 the user pushes the branch, and the playground moves its pin and tests: a plan run on a new issue, then a chain of task runs, then a blocked task with a changed plan. Task 3 starts only with the result of the first test, Tasks 3.1 and 4 with the result of the second; where a result differs from a task block, spec and plan are amended first. The playground pins commits of this branch, so the branch is never rewritten after a push, and it is merged to `main` after the third test by fast-forward, or by a merge commit if `main` has moved.
+**Test points.** After Tasks 2.1, 3 and 4 the user pushes the branch, and the playground moves its pin and tests: a plan run on a new issue, then a chain of task runs, then a blocked task with a changed plan. Task 3 starts only with the result of the first test, Tasks 3.1 and 4 with the result of the second; where a result differs from a task block, spec and plan are amended first. After Task 6 the user pushes again and names the commit and the skill `task-review` to the playground's session: its Task 18 runs a chain with a review per task, and its record comes back before stage 3b is planned. The playground pins commits of this branch, so the branch is never rewritten after a push. `main` is fast-forwarded to the pushed branch after the third test and after each later test point, and the work stays on this branch.
 
 Rules for every task:
 
-- Files under `skills/` change only by what a task lists: wordings, marker lines and moved text. `casefile`, `install.sh`, `tools/check-canon.sh` and `tools/work-scope.canon.md` do not change.
+- Files under `skills/` change only by what a task lists: wordings, marker lines, moved text and, in `review`, the two ratings of a hotspot. `casefile`, `install.sh`, `tools/check-canon.sh` and `tools/work-scope.canon.md` do not change.
 - Files under `unattended/<name>/` are generated. Change the template or the source skill, then run `python3 tools/build-unattended.py`.
 - After a change under `skills/`, the installed copies in `~/.claude/skills` and `~/.codex/skills` differ until the user runs `casefile skills install`. No task does that.
 
@@ -612,10 +612,301 @@ Run the generator with `--check`: it exits with 0. In the scratch repository of 
 - Every run of the chain replaced the `git ls-files` of the phase Brief by `ls` or a wider listing. In a fresh workspace both give the same answer; the trial on a closed task shows whether the stop holds.
 - Write the hand-written parts without `ask`, `wait for`, `confirm`, `to the user` and `$ARGUMENTS`.
 
+## Task 4.1: Align `task-run` with what the third test point showed
+
+**Depends on:** Task 4, and the third test point. It ran on 2026-12-11 on the pin of Task 4, `bcd71a1`; its record is `docs/work/master/task-log/task-13.2-task-run-blocked-path.md` in `jira-clone-angular`, "What the runs show, for the kit".
+
+**Instructions**
+
+Change the template of `task-run` in three places where the runs of the third test point left the skill and a reader of a report or of a commit meets the difference. Key Discoveries lists the findings and what is not taken. No file under `skills/` changes.
+
+1. **Template** `unattended/task-run.tmpl.md`, by section:
+   - **Phases, Implement.** Replace the sentence that puts a test first: make the smallest change that fulfils the task block, with a test where the task changes behavior. The skill states no order between test and code.
+   - **Blocked path, the report.** Replace "Its final message is the blocked report": the run writes the blocked report once. It goes in full to the channel the caller names for it, and it is the final message of a run whose caller names none. A run that has sent the report to a channel may end with a short final message that names the channel. The sentence on a stop before the log exists follows this wording.
+   - **Blocked path, the proposal.** Where the proposal is a plan change:
+     - Each block is complete and stands by itself: the heading of the task and every part of a task entry in the layout of the plan, which are `Depends on` where the task has one, Instructions, Acceptance with its IDs, Quick functional check, Key Locations and Key Discoveries.
+     - No block refers to the text of the block it replaces, such as "same as the current Task 2", and no block leaves a choice open: the run takes the option it would recommend.
+     - The blocks stand inside one fenced code block, with a fence longer than any fence inside them. This holds for the report and for the section `### Blocked` of the log.
+2. **Generate** `unattended/task-run/SKILL.md` with the generator.
+3. **README**, section "Unattended skills", the paragraph on a task run that cannot finish: the report goes to the channel of the caller or is the final message, and its proposal holds task blocks that can be put into the plan as they stand.
+4. **`docs/improvements.md`.** Close the entry on whether a gate is the only call of its turn, with the outcome: no further wording, because a caller checks that a verdict is later than the last change.
+5. **Trial run.** In a scratch repository outside this one, built like the fixture of Task 4 for a block that contradicts the code: a plan whose task block extends a function the code does not have. The caller is a stage skill of the fixture whose section on a stop names a channel for the report: a file outside the repository, as the stand-in for a comment tool. A fresh agent follows the generated skill with the task number in its prompt.
+   - Put the content of the fence into a copy of the fixture's plan, in place of the block of the task, and record what `grep -n '^## Task '` prints for that copy.
+   - Record the prompt, the file of the channel, the final message and `git status --short` in the task log; the scratch repository is not committed.
+
+**Acceptance**
+
+- **T4.1-AC-01** — Given a task block that contradicts the code, the proposal of the blocked report holds task blocks that each carry every part of a task entry in the layout of the plan, refer to no text outside themselves and leave no choice open.
+- **T4.1-AC-02** — The blocks of a proposal stand inside one fenced code block, so that no heading of a block becomes a heading of the report or of the task log.
+- **T4.1-AC-03** — Given a caller that names a channel for the report, the report reaches that channel in full; `task-run` makes the report the final message only where the caller names none.
+- **T4.1-AC-04** — `task-run` calls for a test with a change of behavior and states no order between test and code.
+- **T4.1-AC-05** — The README tells a consumer where the report of a stopped run goes and that its proposal can be put into the plan as it stands.
+
+Contributes to XC-02.
+
+**Quick functional check**
+
+Run the generator with `--check`: it exits with 0. In the scratch repository of the trial, `git status --short` shows nothing staged, and `grep -n '^## Task '` on the copy of the plan lists the blocks of the proposal.
+
+**Key Locations**
+
+- `unattended/task-run.tmpl.md` — the phase Implement (121–128), `## Blocked path` (184–211)
+- `unattended/task-run/SKILL.md` (generated)
+- `README.md` — `## Unattended skills` (310), the paragraph "A task run that cannot finish its task stops" (325–332)
+- `docs/improvements.md` — the entry "`task-run`, "One phase at a time"" (13)
+- `tools/build-unattended.py` — used, unchanged
+
+**Key Discoveries**
+
+- What the eight sessions of the third test point showed, as far as it concerns this task:
+  - The proposal of the run on a contradicting block: its two blocks stood in the comment without a fence, and GitHub rendered their task headings as headings. Block 2.1 had every part but Key Discoveries, with label and text on one line. Block 2.2 was no block: "Same as the current Task 2, with the selector from 2.1" and "either drop T2-AC-05 or reword it". Neither could be put into `plan.md` as it stood; the changed plan went through the issue text and a plan run.
+  - The final message of both stopped runs was a summary of four or five sentences that says where the report was posted. The report was the body of the comment tool, which the playground's stage skill calls for: "Post the blocked report of that section once with the `add_comment` tool, in full: nobody reads the final message of a run".
+  - A test first: in none of the four runs that reached the phase Implement, and in none of the five runs of the chain before. The test is written in the turn of the code or after it, and every commit held its test.
+- Why the fence is the kit's rule: the report is also appended to the task log as `### Blocked`, where the heading of a task block would stand above the sections of the log. A fenced block also survives a channel that renders Markdown.
+- Why the order of test and code goes (user, 2026-12-12): the order shows in no result, and a test may as well follow the code. That a changed behavior has a test shows in the commit; from Task 6 on a reviewer reads it.
+- Not taken, each with its reason:
+  - The gate in a turn with a call that writes a file, in two of five gate runs; and log and commit in one shell command, in two of three runs. The rule "One phase at a time" was in place at the pin and did not hold. That a verdict is later than the last change, and that a commit holds the files its log lists, are states a caller checks: the skill states an order, a script checks a state.
+  - The reason of a report in three sentences where the skill says one, and the evidence as "The plan says … The code in `<path>` has only …" without the arrow. The report held reason, evidence with paths and proposal, and no reader depends on the form.
+  - The first checks of the phase Brief made in part: one run without the command for untracked logs, one with it for the whole directory. In a fresh workspace both give the same answer.
+- The log of the run that stopped at the gate held `### Blocked` after `### Own decisions`, with both verdict lines and the proposal. That stays as it is.
+- The fixture of Task 4 is described in its log under Test Evidence. Its directory `/tmp/claude-1000/task-run-trial-4/` existed on 2026-12-12, with `setup.sh`, `clone.sh`, `manifest.sh`, `prompts/contra.md` and the stage skill `factory-task.SKILL.md`; it may be gone: build it again. In that trial the report was the final message; this trial adds the channel.
+- A trial in this environment: a shell command that holds `rm -rf` is denied, so a scratch directory gets a new name through `mktemp -d`; `$TMPDIR` is writable.
+- The generator's scan fails on `ask`, `asks`, `wait for`, `confirm`, `confirmation`, `to the user` and `$ARGUMENTS` in a rendered skill. Write the hand-written parts without these forms.
+
+## Task 5: Add the reviewer skill `task-review`
+
+**Instructions**
+
+Add the skill that a reviewer follows inside a task run. A reviewer is a helper with a fresh context: it reads the uncommitted change of a task and the log of that task, and it writes a findings file. The skill is the run version of the quick mode of `/review`. After this task the skill exists and is tried by itself; Task 6 makes `task-run` have a reviewer started.
+
+1. **`skills/review/SKILL.md`,** exactly these changes; line numbers are those before this task:
+
+   | Line | Now | New |
+   |---|---|---|
+   | 211 | "Fix cost: one line — roughly how much complexity the fix adds" | "Fix cost: `small` or `large`, then one line — roughly how much complexity the fix adds. `small` is a local change: a few lines in at most two files, no new file but a test, and no changed interface that other files use" |
+   | after 211 | | A new item: "Benefit: `high` or `low`, then one line — what the fix buys: the damage it removes, weighed by how likely the trigger is" |
+   | 322 | "trigger, fix cost, and what to check" | "trigger, fix cost, benefit, and what to check" |
+
+   A marker line is inserted before `## Full mode output:` (line 227): a comment that starts with `<!-- shared-block-end`, as in `skills/plan/SKILL.md`. It names `### Hotspots` as the start of the block and the generated file `unattended/task-review/SKILL.md`, and says that the block stays free of wording that waits for a person. Only its first line starts with the prefix.
+2. **`unattended/findings-file.md`,** hand-written and without front matter: the format of a findings file. Two run skills include it whole, the one that writes the file and the one that reads it, so it speaks of "the reviewer" and "a run" and names no task.
+
+   ```
+   # Findings
+
+   ## F1: <the claim in one line>
+
+   - where: <path>:<line>
+   - claim: <what is wrong, and the damage if it occurs>
+   - trigger: <a concrete path in the application that reaches it, or the word theoretical>
+   - reach: reachable | theoretical
+   - benefit: high | low — <what the fix buys>
+   - cost: small | large — <what the fix takes>
+   - inside: yes | no
+
+   findings: 1
+   ```
+
+   - The file starts with the line `# Findings` and ends with the line `findings: <n>`, the number of its findings. A file without that last line is no findings file. A review without findings writes those two lines, with `findings: 0`.
+   - One section per finding, with the IDs `F1`, `F2`, … in the order of the file.
+   - `reach`, `benefit`, `cost` and `inside` start with one of the two words of their set. `reach` is `reachable` where `trigger` names a concrete path. `inside` is `yes` where the fix touches only files of the change under review and stays within what the briefing of its log says the change is for.
+3. **Template** `unattended/task-review.tmpl.md`, in this order:
+   - Front matter: `name: task-review` and a description that says the skill reviews the change of a task inside a run without a human and writes a findings file.
+   - **Inputs from the prompt:** the change, as a list of files and the way to print the diff of each; the path of the log of the change; the path of the findings file.
+   - **Rules of a review:**
+     - Nobody answers. The reviewer shows no question.
+     - One file is written. The reviewer changes no file of the repository: no fix, no note in the log, nothing staged, no commit. It writes the findings file and nothing else.
+     - The file is the result. The run does not read the answer of the reviewer, and a review without findings writes the file as well.
+     - A file that cannot be written: the answer says so and holds the findings in the format of the file.
+     - Inputs come from the prompt. The skill reads no skill arguments and resolves no roots: the plan is the file `plan.md` next to the directory of the log.
+     - `/review` in the included section names the interactive counterpart; a reviewer invokes no skill.
+   - **Procedure:**
+     1. Read the log before the diff: `Briefing` with its runtime model, `Own decisions`, `Result`, `Acceptance Coverage`. What they say are claims to verify, not facts.
+     2. Read the change: the diff of each file as the prompt says, and every changed file in full.
+     3. Where the log is the log of a task, read the block of that task in the plan, and no other block. A departure from the block that `Own decisions` does not declare is a finding: a changed file outside the Key Locations, a criterion that was reinterpreted or dropped.
+     4. Check the claims against the code: what `Result` says the change does, a criterion marked `passed` and its test, a test for every changed behavior.
+     5. Read the earlier findings of the scope: the entries marked `(declined)` under `Review findings` in the other logs of the directory. One of them is raised again only with new evidence, and the finding then says what changed.
+     6. Write the findings file.
+   - **What a finding is:** `{{ include skills/review/SKILL.md from "### Hotspots" until "<!-- shared-block-end" }}`, followed by hand:
+     - A hotspot is a finding. `where` is its file and line, `claim` its concern and damage with the AC ID it touches or `no AC`, `trigger` its trigger. `cost` and `benefit` are its two ratings, each with its line. What to check has no field; where it says how to fix, it goes into the line of `cost`.
+     - A blind spot is a finding where it names a place and what is missing there, such as a changed behavior without a test. Any other blind spot is left out.
+     - `Review Focus` is no section of the log of a run, so its absence is no blind spot.
+     - The findings stand in the order of their risk; the risk level has no field.
+   - **The findings file:** `{{ include unattended/findings-file.md }}`.
+4. **Generate** `unattended/task-review/SKILL.md` with the generator.
+5. **README**, section "Unattended skills": a row for `task-review` in the table, and under "Taking them" that the findings file is the contract between a reviewer and a run, written to a path the caller names outside the working tree.
+6. **Trial runs.** In a scratch repository outside this one, on the branch `factory/fq-1`: a plan for runs, Task 1 closed by a commit with its log, and the uncommitted change of Task 2 with its log as the phase Log of `task-run` leaves it. A fresh agent is the reviewer. Its prompt holds four things: the skill by its name and the path of the generated file; the files of the change, with `git diff HEAD -- <path>` for a modified file and the whole content for a new one; the path of the log; the path of the findings file, outside the repository.
+   - **A defect in a new file.** The change adds an untracked file, and a documented call of the program reaches a defect in it.
+   - **A clean change.**
+   - For both: a manifest of the repository before and after the review (`git status --short` and a checksum of every file outside `.git`).
+   - Record the prompts, the findings files and the manifests in the task log; the scratch repository is not committed.
+
+**Acceptance**
+
+- **T5-AC-01** — The definitions of a hotspot and a blind spot, with the ratings of fix cost and benefit, read word for word the same in `task-review` and in the interactive `/review`.
+- **T5-AC-02** — A hotspot of `/review` states its fix cost as small or large and the benefit of its fix as high or low, in every mode that lists hotspots; apart from that and the marker line the skill is as before, and the canon check passes.
+- **T5-AC-03** — Given an uncommitted change with a reachable defect in a new, untracked file, a reviewer that follows `task-review` writes a findings file with a finding at that place, a concrete trigger and the reach `reachable`.
+- **T5-AC-04** — Every finding of a findings file carries an ID, a place, a claim, a trigger and the four ratings, each rating with a word of its set, and the file ends with the number of its findings.
+- **T5-AC-05** — Given a change without a defect, the reviewer writes a findings file with the number 0.
+- **T5-AC-06** — A reviewer changes no file of the repository and stages nothing, and its session shows no question.
+- **T5-AC-07** — The README names `task-review`, says what it writes, and says that the findings file is the contract between a reviewer and a run.
+
+Contributes to XC-02, XC-06, XC-07.
+
+**Quick functional check**
+
+Run the generator with `--check`: it exits with 0. Run `sh tools/check-canon.sh`: it prints `ok` for all seven skills. In the scratch repository of the trial, the last line of each findings file is `findings: <n>`, and the manifest after the review equals the one before.
+
+**Key Locations**
+
+- New: `unattended/task-review.tmpl.md`, `unattended/findings-file.md`; `unattended/task-review/SKILL.md` (generated)
+- `skills/review/SKILL.md` — `### Hotspots` (201) with the item "Fix cost" (211), `### Blind Spots` (214), `## Full mode output:` (227), `### 5. Hotspot Details` (319) with line 322
+- `skills/plan/SKILL.md` — the marker at line 287, the model; unchanged
+- `README.md` — the table in `## Unattended skills` (317–320), the bullet "Taking them" (352)
+- `tools/build-unattended.py` — renders every `unattended/*.tmpl.md` (`render_all`, line 104); used, unchanged
+- `tools/check-canon.sh` — used, unchanged
+
+**Key Discoveries**
+
+- Purpose: from Task 6 on, a task run has a reviewer read its change before the commit. The agent of the run starts the reviewer through its caller; in the playground that is the tool `task` of Copilot CLI with another model. The findings file is the whole contract between the two: the run reads the file and never the answer.
+- What the playground's probe of a reviewer showed (its Task 15, six reviewers on a real task diff):
+  - A helper of the agent types `general-purpose` and `code-review` loads a skill by its name and writes a file. That was seen on the default branch only; a prompt that also names the path of the skill file worked for every agent type.
+  - A skill takes no arguments. The values of a run stand in the prompt to the reviewer; the prompt of the probe was three sentences, and nothing of the agent's context went to the reviewer.
+  - The answer of a reviewer to the agent is prose of 600 to 1,800 characters; the fields stand in the file only. One reviewer returned its findings in its answer and wrote no file: that is the stop Task 6 adds.
+  - The findings file lies outside the repository and is in no artifact of a run, so it is lost with the workspace.
+  - Five of six reviewers found nothing on that diff. An empty file is the normal case.
+- Why the format names no task: a later reviewer of a whole pull request is to write the same file. `inside` therefore refers to the change under review.
+- Why the two ratings stand in the shared block (user, 2026-12-12): the interactive review then shows cost against benefit as well, and the rule for each rating stands in one place. This is a change of the interactive output; the rule for files under `skills/` in the preamble names it.
+- What a run does with the ratings, so that the words of the sets are clear: a finding is fixed when it is reachable and either of high benefit or inside with a small cost; one of high benefit with a large cost is listed as open; any other is declined with its reason.
+- The log of a run has these sections: `Briefing`, `Own decisions`, `Result`, from Task 6 on `Review findings`, then `Files Modified`, `Test Evidence`, `Acceptance Coverage`, `Context for Next Task`. It has no `Review Focus` and no `Plan deviations`: a deviation from the task block is an entry under `Own decisions`, written as "plan said → done → why", and a Key Location that lies elsewhere as "plan said → found".
+- `Files Modified` lists each file as `path` with `(new|modified|deleted)` and a reason. Before the commit of a task nothing is staged, and new files and the log are untracked, so `git diff HEAD` alone misses them.
+- The anchors: `### Hotspots` and `<!-- shared-block-end` each match exactly one line of `skills/review/SKILL.md`; line 236 reads `### 2. Hotspots` and has another prefix. The `from` line is copied, the marker line is not.
+- The patterns of the generator's scan, matched without regard to case: `\basks?\b`, `\bwait(s|ing)? for\b`, `\bconfirm(s|ation)?\b`, `\bto the user\b`, `\$ARGUMENTS`. In `skills/review/SKILL.md` they hit lines 16, 80 and 180, all outside the block; lines 201 to 225 have no hit. Write the new lines and the hand-written parts without these forms.
+- Not shared on purpose: the modes, the choice of the review scope from the git state, and the workflow of `/review`, which reads `Review Focus`, `Plan deviations` and the fix lane.
+- `unattended/findings-file.md` has no suffix `.tmpl.md`, so the generator renders nothing from it.
+- `tools/check-canon.sh` requires the Work scope block of `skills/review/SKILL.md` verbatim; this task does not touch it.
+- Expected size of the generated skill: about 6 KB; `review` has 13.9 KB.
+
+## Task 6: Add the phase Review to `task-run`
+
+**Depends on:** Task 5.
+
+**Instructions**
+
+Give a task run a review of its change before the commit. After this task a run has a reviewer read the change once its log is complete, sorts every finding by a fixed table, fixes what the table says, and commits the code with a log that lists every finding. How a reviewer is started stays with the caller.
+
+1. **Template** `unattended/task-run.tmpl.md`, by section:
+   - **Front matter and intro.** Both name the review: from the briefing through implementation, log and review to the commit.
+   - **Inputs.** Add the path of the findings file. The caller names it, outside the working tree; it is no optional input.
+   - **Rules of a run.**
+     - The list of the included sections gains `## The findings file`.
+     - "One phase at a time": a step of the caller inside the phase Review is a boundary like one between two phases, namely the start of the reviewer and the gate after a round. Its result is read before the run goes on.
+   - **Phases.** Five phases: Brief, Implement, Log, Review, Commit. The new phase Review, as steps in this order:
+     1. Run `git status --short` and bring `Files Modified` in line with it, by the rule of the phase Commit. The log then names every file of the change.
+     2. Remove a file that already lies at the path of the findings file.
+     3. Have the caller start the reviewer. The prompt to it holds these four things, and nothing of what the run thinks of its change:
+        - the skill `task-review`, by its name and by the path of its file, which the caller knows;
+        - the change: the files that `Files Modified` of the log lists; `git diff HEAD -- <path>` prints the change of a file marked `modified` or `deleted`; a file marked `new` is untracked, and its whole content is the change;
+        - the path of the log;
+        - the path of the findings file.
+     4. Read the findings file. Take no finding from the answer of the reviewer. A path without a file, or a file that does not end with the line `findings: <n>`, is a review without a findings file: stop.
+     5. Sort every finding by the table.
+     6. Make the rounds of corrections.
+     7. Bring the log in line, as the item on the task log below says.
+   - **Sorting the findings,** a section the phase names. The run sorts every finding by the first row that fits:
+
+     | Row | Finding | The run |
+     |---|---|---|
+     | 1 | Its claim does not hold: the code at the named place does not do what the finding says | declines it, with what the code shows |
+     | 2 | Its fix would deviate from the plan block, or its `benefit` is `high` and its `cost` is `large` | lists it as open |
+     | 3 | Its `reach` is `reachable`, and its `benefit` is `high` or it is `inside` with a `cost` of `small` | fixes it |
+     | 4 | Any other | declines it, with the reason |
+
+     - The four values are those of the findings file; the run does not rate again.
+     - A value outside its set counts as the cautious one: a `reach` other than `reachable` as `theoretical`, a `benefit` other than `high` as `low`, a `cost` other than `small` as `large`, an `inside` other than `yes` as `no`.
+     - Whether a fix would deviate from the plan block is the judgment of the run: the fix would go against an instruction or a criterion of the block.
+   - **Rounds,** in the same section. A round is one pass of corrections: the run fixes every finding of row 3, each by the smallest change that removes it and with a test where it changes behavior, and then the verification runs: the caller's gate or, without one, the task-local verification.
+     - Without a finding to fix there is no round and no further verification.
+     - Where a fix turns out to be large, the run takes it back and sorts the finding again with `cost: large`.
+     - A second round follows only when the verification after the first is not green: the run repairs the fix that broke it, or takes that fix back, and the verification runs again. A finding that is still to fix after the second round is listed as open.
+     - There is no third round, and the reviewer is called once, before the first.
+     - After the last verification the run changes no file but the log.
+   - **What stops a run.** Two more stops: a review that leaves no findings file, and a verification that is not green after the second round of corrections. The stop of the caller names a reviewer that cannot be started as a further example.
+   - **Blocked path.** A further kind of evidence, for a review without a findings file: the path, and the answer of the reviewer verbatim.
+   - **Task log.**
+     - The skeleton gains `### Review findings` between `### Result` and `### Files Modified`.
+     - A new item on that section. One entry per finding of the findings file, in its order and with its ID; `none` when the file holds no finding:
+
+       ```
+       - **F1** (fixed) — `src/app/issue.ts:24` — the search matches markup inside a description. Rated: reachable, benefit high, cost small, inside. Fix: the markup is stripped before matching; test in `issue.spec.ts`.
+       - **F2** (declined) — `src/app/issue.spec.ts:25` — the test of the board filter lives in the spec of the utils. Rated: reachable, benefit low, cost large, outside. Reason: low benefit for a large fix.
+       - **F3** (open) — `src/app/board.ts:80` — … Rated: … Reason: the fix is large and of high benefit.
+       ```
+
+       The state is one of `fixed`, `declined` and `open`. An entry holds the place and the claim of the finding and its four ratings, then what the fix changed or the reason.
+     - What the phase Review brings in line: the section `Review findings`; `Result`, `Files Modified`, `Test Evidence` and `Acceptance Coverage` where a fix changed what they say; `gate` and `Test Evidence` with the verdict line of the last gate run. `Briefing` is not rewritten, and `Own decisions` gets a further entry where a fix took a choice.
+   - **The findings file.** A section `## The findings file` with `{{ include unattended/findings-file.md }}`, before the include of `start-task`.
+2. **Generate** `unattended/task-run/SKILL.md` with the generator.
+3. **README**, section "Unattended skills":
+   - The row of `task-run` names five phases, and the sentence on the steps of a caller names the start of the reviewer and the gate after a round.
+   - The paragraph on a stopped run names the review without a findings file.
+   - Under "Taking them": the fixed names (the five phases; in a task log the field `gate`, the sections `### Own decisions` and `### Review findings`, and the states `fixed`, `declined` and `open`); that `task-run` names `task-review`, so a workflow takes both at one commit; and that the caller names the path of the findings file and says how a reviewer is started.
+4. **Trial runs.** In scratch repositories outside this one, on the branch `factory/fq-1`, built like the fixture of Task 4. The caller is a stage skill of the fixture in the shape of the playground's `factory-task`: Brief and Implement, a gate script, Log, Review, Commit. For the review it names the path of the findings file outside the repository, says how a reviewer is started, has the gate run after a round and stops the run at its second verdict that is not green. A fresh agent runs one task per trial.
+   - **Prepared findings.** The way to start a reviewer is a script of the fixture that writes a prepared findings file: one finding per row of the table, each on code the fixture holds before the run, so that the file does not depend on what the run writes.
+   - **A real reviewer.** The way to start a reviewer starts a fresh helper that follows the generated `task-review`.
+   - **No findings file.** The script writes no file and answers in prose.
+   - Record each prompt, each prompt to a reviewer, the findings files, the commit or the report, the logs and `git status --short` in the task log; the scratch repositories are not committed.
+
+**Acceptance**
+
+- **T6-AC-01** — `task-run` names the phases Brief, Implement, Log, Review and Commit in this order: a reviewer reads the change when its log is complete and before it is committed.
+- **T6-AC-02** — The prompt of a run to its reviewer holds the reviewer skill by name and path, the files of the change with the way to read each, the path of the log and the path of the findings file, and nothing of the run's view of its change.
+- **T6-AC-03** — Given a findings file with one finding per row of the table, the run declines the finding whose claim does not hold, lists the one of high benefit with a large fix as open, fixes the reachable one that is inside with a small fix, and declines the remaining one with its reason.
+- **T6-AC-04** — After a fix the verification runs again; the commit follows a green verdict that is later than the last change to a file other than the log, and `gate` holds that verdict line.
+- **T6-AC-05** — The task log in the commit lists every finding of the findings file under `Review findings`, with its ID, its state, its ratings and the fix or the reason; a review without findings leaves `none` there.
+- **T6-AC-06** — By the rules of `task-run`, a run calls the reviewer once and makes at most two rounds of corrections; a finding still to fix after the second round is listed as open, and a verification that is not green after it stops the run.
+- **T6-AC-07** — Given a review that leaves no findings file, the run ends without a commit; its log stays untracked with `outcome: blocked`, and its report holds the path and the answer of the reviewer.
+- **T6-AC-08** — Given a real reviewer that follows `task-review`, a task run ends with one commit `task-<N>:` of code and log, and its session shows no question.
+- **T6-AC-09** — The README tells a consumer the five phases, what the caller provides for the review, and the fixed names a later reader of a task log relies on.
+
+Contributes to XC-02, XC-03, XC-07.
+
+**Quick functional check**
+
+Run the generator with `--check`: it exits with 0. In the scratch repository of the trial with prepared findings, `git show --stat HEAD` shows one commit `task-<N>:` with the code and the task log, and `grep -A 5 '^### Review findings'` on that log prints one entry per finding with its state.
+
+**Key Locations**
+
+- `unattended/task-run.tmpl.md` — the front matter and intro (1–12), `## Inputs` (14), `## Rules of a run` (29) with "One phase at a time" (62–68), `## Phases` (77) with Log (129) and Commit (132), `## What stops a run` (152), `## Blocked path` (184), `## Task log` (236), the include of `start-task` (296)
+- `unattended/task-run/SKILL.md` (generated)
+- `unattended/findings-file.md` — included, unchanged
+- `unattended/task-review/SKILL.md` — the skill of the reviewer in the trial; unchanged
+- `README.md` — `## Unattended skills` (310): the row of `task-run` (320), the sentence on the steps of a caller (322), the paragraph on a stopped run (325), the bullet "Taking them" (352)
+- `tools/build-unattended.py` — used, unchanged
+
+**Key Discoveries**
+
+- The split between the kit and a caller. `task-run` says what the prompt to a reviewer holds, how findings are sorted, how many rounds a run makes and what the log holds. The caller says how a helper is started, where the findings file lies, and runs the gate after a round. In the playground: the tool `task` of Copilot CLI with the agent type `general-purpose` and a `model` argument, the findings file under `/tmp/gh-aw/agent/`, the gate `.github/factory/gates.sh`, and a count of the verdicts that are not green through the whole run, whose second stops it wherever it falls.
+- Every task run reviews; the phase has no condition. A rule written as a condition was skipped in earlier runs and held as a step with an output, and no commit should look reviewed that was not. The agent starts the reviewer because the skill says so; nothing outside the agent enforces it (user, 2026-12-12: accepted). A caller checks after the run that a reviewer ran.
+- Why the table has an order: the playground's rule says "fix a finding that is reachable and of high benefit" and "list as open one whose fix is large and of high benefit". Both fit a reachable finding of high benefit with a large fix; the order makes it open. Row 1 is the kit's addition: without it a run would have to fix a finding whose claim is wrong.
+- By the table every finding that is fixed has a small fix. That is why the reviewer is called once: a second call on those fixes costs about 35 AI credits on `claude-opus-5.5`, next to 29 to 41 for a task run without a review; a reviewer on `kimi-k3` costs 4 to 16. The limits of a run in the playground are 20 minutes and 300 credits.
+- Why the log names the change: before the commit nothing is staged, and new files and the log are untracked, so `git diff HEAD` alone misses them. `git add -N` would change the index of a run that stages nothing before its commit.
+- The findings file is lost with the workspace, so `Review findings` is the lasting place of the findings. A later run of the playground writes the description of a pull request from the task logs and finds the own decisions, the findings by state and the verdict line by their fixed names.
+- The reviewer of Task 5 reads the entries marked `(declined)` of earlier logs and does not raise them again without new evidence; the form of an entry is therefore fixed.
+- A stop in the phase Review takes the existing blocked path: the log exists, gets `outcome: blocked`, keeps `gate`, and the report is appended as `### Blocked`.
+- What no run has shown yet: a reviewer on the uncommitted change of a run, a reviewer that is started after the switch to the work branch and loads `task-review` by its name, and the cost of a run with a review. The test point after this task is the first.
+- Whether a trial agent can start a helper of its own is open. Ways for the trial with a real reviewer, to be chosen in the briefing: a subagent call of the trial agent; a command of the fixture that starts a headless agent; or the session starts the reviewer between two messages to the trial agent, and the log says so.
+- A wording lesson of Task 4: a rule that wants one item per event has to say so for the case that two items are equal. Here: one entry per finding, also where two findings name the same place.
+- The fixture of Task 4 is described in its log under Test Evidence; its directory `/tmp/claude-1000/task-run-trial-4/` existed on 2026-12-12 and may be gone: build it again. Its stage skill is `factory-task.SKILL.md`, its gate `gates.sh`.
+- The orientation for the size of a log stays at 6 KB; the logs of real runs have 2.3 to 3.0 KB without findings.
+- The generator's scan fails on `ask`, `asks`, `wait for`, `confirm`, `confirmation`, `to the user` and `$ARGUMENTS` in a rendered skill. Write the hand-written parts without these forms.
+- Expected size of the generated skill: about 34 KB; it has 29.2 KB before this task.
+
 ## Cross-Cutting Acceptance
 
 - **XC-01** — Replaced by XC-04 at the checkpoint on 2026-12-10, because the restructuring of Task 2.2 changes more than wordings and marker lines. Its text held for Task 2: compared with `main`, the interactive skills differ only by the wordings and marker lines the tasks list, the CLI, the installer and the canon files do not differ, and the canon check passes. **Touches:** T2.
-- **XC-02** — No generated skill contains a step that waits or addresses a person for an answer. **Touches:** T1, T2, T2.1, T3, T3.1, T4.
-- **XC-03** — The flexibility clause of a plan written by `plan-run` matches how `task-run` closes a task: one commit `task-<N>:` with code and log, none for a task that cannot be finished. **Touches:** T2, T3, T4.
-- **XC-04** — Compared with `main`, the interactive skills differ only by what the tasks list: wordings, marker lines, and in `start-task` and `wrap-up` text moved into the shared block with no sentence lost. The CLI, the installer and the canon files do not differ, and the canon check passes. **Touches:** T2, T2.2.
+- **XC-02** — No generated skill contains a step that waits or addresses a person for an answer. **Touches:** T1, T2, T2.1, T3, T3.1, T4, T4.1, T5, T6.
+- **XC-03** — The flexibility clause of a plan written by `plan-run` matches how `task-run` closes a task: one commit `task-<N>:` with code and log, none for a task that cannot be finished. **Touches:** T2, T3, T4, T6.
+- **XC-04** — Replaced by XC-06 on 2026-12-12: `main` follows the branch from the third test point on, so a comparison with `main` shows nothing, and Task 5 changes `review`. Its text held for Tasks 2 and 2.2: compared with `main`, the interactive skills differ only by the wordings, the marker lines and, in `start-task` and `wrap-up`, text moved into the shared block with no sentence lost; the CLI, the installer and the canon files do not differ, and the canon check passes. **Touches:** T2, T2.2.
 - **XC-05** — A run whose workspace holds one commit treats exactly the tasks with a tracked log as closed: a plan run keeps their blocks, and a task run does not repeat them and reads the log of its predecessor. **Touches:** T2.1, T3, T4.
+- **XC-06** — Compared with `bb52e35`, the interactive skills differ only by what the tasks list: wordings, marker lines, in `start-task` and `wrap-up` text moved into the shared block with no sentence lost, and in `review` the two ratings of a hotspot. The CLI, the installer and the canon files do not differ, and the canon check passes. **Touches:** T2, T2.2, T5.
+- **XC-07** — The format of the findings file reads word for word the same in `task-review`, which writes the file, and in `task-run`, which reads it. **Touches:** T5, T6.
