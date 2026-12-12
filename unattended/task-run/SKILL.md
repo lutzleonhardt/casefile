@@ -136,8 +136,8 @@ such as its gate between Implement and Log.
    - Close the phase with `git status --short`. Its output lists the
      log and no other file of the task.
 2. **Implement.**
-   - Add or extend a test first where the task changes behavior, then
-     make the smallest change that fulfils the task block.
+   - Make the smallest change that fulfils the task block, with a test
+     where the task changes behavior.
    - Where the caller has a gate, that gate is the verification of the
      run. `Test Evidence` holds its verdict line, a quick functional
      check whose command the gate runs counts as run by the gate, and
@@ -201,8 +201,11 @@ No stop:
 ## Blocked path
 
 A stopped run makes no commit, stages nothing, leaves `plan.md`
-untouched and reverts no change it made. Its final message is the
-blocked report, in three parts:
+untouched and reverts no change it made. It writes the blocked report
+once. The report goes in full to the channel the caller names for it,
+and it is the final message of a run whose caller names none. A run
+that has sent the report to a channel may end with a short final
+message that names the channel. The report has three parts:
 
 1. **Reason.** One sentence: the task, and the stop of
    `## What stops a run` that ended the run.
@@ -215,9 +218,20 @@ blocked report, in three parts:
    - *The first checks of the phase Brief:* the path or the output
      that shows the stop, such as the path of the tracked log.
 3. **Proposal.** Where a changed plan lets the task finish: the plan
-   change as task blocks in the format of the plan, either the changed
-   block of the task or the blocks `N.1`, `N.2` that split it.
-   Otherwise one sentence on what stands in the way.
+   change as task blocks, either the changed block of the task or the
+   blocks `N.1`, `N.2` that split it. Otherwise one sentence on what
+   stands in the way. For a plan change:
+   - Each block is complete and stands by itself: the heading of the
+     task and every part of a task entry in the layout of the plan,
+     which are `Depends on` where the task has one, Instructions,
+     Acceptance with its IDs, Quick functional check, Key Locations
+     and Key Discoveries.
+   - No block refers to the text of the block it replaces, such as
+     "same as the current Task 2", and no block leaves a choice open:
+     take the option you would recommend.
+   - The blocks stand inside one fenced code block, with a fence
+     longer than any fence inside them. This holds for the report and
+     for the section `### Blocked` of the log.
 
 The log file of the task exists from the end of the phase Brief. A
 stop after that ends in the log as well: set `outcome: blocked`, write
@@ -225,7 +239,8 @@ stop after that ends in the log as well: set `outcome: blocked`, write
 report as `### Blocked` after the last section the file holds, and
 leave the file untracked. A stop of the caller between two phases
 takes this path too. A stop before the log exists writes no log: the
-report is the final message alone.
+report stands in the channel of the caller or in the final message,
+and nowhere else.
 
 ## Where the included sections expect a person
 

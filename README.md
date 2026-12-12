@@ -325,11 +325,14 @@ such as its gate between Implement and Log.
 A task run that cannot finish its task stops, and `task-run` lists
 every stop in one place. A stopped run makes no commit and stages
 nothing, so the commit `task-<N>:` on the work branch tells a caller
-whether the task is closed. Its final message is a report the caller
-can post: the reason, the evidence, and a proposal, which is the plan
-change as task blocks where a changed plan lets the task finish. A
-stop after the briefing also leaves the task log untracked, with
-`outcome: blocked` and the report under `### Blocked`.
+whether the task is closed. The run writes one report: the reason, the
+evidence, and a proposal. The report goes to the channel the caller
+names for it, such as a comment tool, and it is the final message
+where the caller names none. Where a changed plan lets the task
+finish, the proposal holds complete task blocks inside one fenced code
+block, which can be put into the plan as they stand. A stop after the
+briefing also leaves the task log untracked, with `outcome: blocked`
+and the report under `### Blocked`.
 
 - **Generated.** Each skill is rendered from
   `unattended/<name>.tmpl.md`: the template states the procedure of a
