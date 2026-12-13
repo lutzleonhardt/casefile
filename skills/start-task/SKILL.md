@@ -151,9 +151,9 @@ and `## Result report`.
      that has one.
    - **Runtime model first.** If the predecessor log (or another log
      read below) has a `Runtime model` section and this task touches
-     the same state, read that section before the rest: it is the
-     picture the briefing's runtime model starts from, and the
-     briefing shows what this task changes in it.
+     the same state or the same flow, read that section before the
+     rest: it is the picture the briefing's runtime model starts
+     from, and the briefing shows what this task changes in it.
    - If no heading precedes `## Task N`, skip the predecessor read.
    - **Bounded relevance search across older logs.** Extract
      concrete terms from the requested task block — file paths,
@@ -272,7 +272,9 @@ this reading order:
 - **Runtime model (only when the task has one):** if the task
   introduces or changes state that outlives a call — a registry,
   a slot, a cursor, a lifecycle with more than two states — or a
-  protocol between parties (client, server, engine), show it as a
+  protocol between parties (client, server, engine), or a value or
+  an event that passes through more than two parts (a component, a
+  service, a store, a query), show it as a
   diagram before the code excerpts: a sequence diagram for
   who-calls-whom over time and across connections, a state
   diagram for a lifecycle. ASCII in the terminal, which renders
@@ -280,7 +282,7 @@ this reading order:
   A diagram shows time, concurrency and
   ownership of state, which excerpts cannot; it never replaces
   the excerpt that carries the local invariant. Skip it for a
-  change without such state — a diagram of a rename is noise.
+  change with none of the three — a diagram of a rename is noise.
   When the predecessor log already has a `Runtime model`, start
   from it and show what this task changes.
 - **How it fits together:** the few participating parts, who

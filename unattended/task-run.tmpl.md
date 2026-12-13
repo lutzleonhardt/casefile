@@ -64,6 +64,12 @@ included sections. Read them by these rules:
 - **The reader is whoever reads the log.** Where an included section
   names the user as the reader of a briefing or a report, write for
   that reader.
+- **The log of a run holds its runtime model in the briefing.** It
+  has no `Runtime model` section. Where an included section names
+  that section of a log, a run reads in the log of a run the diagram
+  of `Result` where `Result` holds one, and otherwise the diagram of
+  `Briefing`. In the log of a session with a person it reads the
+  section `Runtime model`.
 - **One phase at a time.** A phase is finished, and the results of its
   calls are read, before the first call of the next phase. A step of
   the caller between two phases is such a boundary as well: its result
@@ -118,6 +124,15 @@ the caller's.
      `card.component.ts` → the change also touches its template
      `card.component.html`". A location that fans out past the size
      limit of step 4 stays a stop.
+   - Name the parts the change passes through, and go through the
+     three cases of the bullet "Runtime model" of `## Briefing` with
+     them. Where the task changes what the diagram of an earlier log
+     shows, the case of that diagram holds, in however few parts the
+     task changes it: the test is whether a participant, a message or
+     a state of that diagram differs after the task. Where a case
+     holds, the briefing gets the diagram; where none holds, it gets
+     the sentence that `## Task log` gives for a briefing without a
+     diagram.
    - Then write the log file: the front matter fields `stage`, `task`
      and `run`, the title, the section `Briefing`, and the section
      `Own decisions` with the differences from the Key Locations
@@ -364,9 +379,14 @@ outcome: done                  # done | blocked
   above explain the fields and are not part of a log.
 - **Briefing.** Written before the first code change and never
   rewritten afterwards. Its content and reading order are those of
-  `## Briefing`, with a few short sentences per part and a runtime
-  model as Mermaid. Its last line is `Files planned: <n>`, the files
-  the change touches without the log.
+  `## Briefing`, with a few short sentences per part. The runtime
+  model is one Mermaid diagram, before the code excerpts. A briefing
+  without a diagram holds one sentence in its place, and one only: it
+  names the parts the change passes through and says that none of the
+  three cases holds, such as "The change passes through
+  `CardComponent` and `formatDate`: none of the three cases holds."
+  Its last line is `Files planned: <n>`, the files the change touches
+  without the log.
 - **Own decisions.** Numbered entries `D1`, `D2`, …; `none` when there
   is none. An entry is a choice between valid implementations that the
   task block left open and that a reviewer could reasonably have made

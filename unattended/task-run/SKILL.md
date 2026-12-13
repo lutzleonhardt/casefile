@@ -65,6 +65,12 @@ included sections. Read them by these rules:
 - **The reader is whoever reads the log.** Where an included section
   names the user as the reader of a briefing or a report, write for
   that reader.
+- **The log of a run holds its runtime model in the briefing.** It
+  has no `Runtime model` section. Where an included section names
+  that section of a log, a run reads in the log of a run the diagram
+  of `Result` where `Result` holds one, and otherwise the diagram of
+  `Briefing`. In the log of a session with a person it reads the
+  section `Runtime model`.
 - **One phase at a time.** A phase is finished, and the results of its
   calls are read, before the first call of the next phase. A step of
   the caller between two phases is such a boundary as well: its result
@@ -135,6 +141,15 @@ the caller's.
      `card.component.ts` → the change also touches its template
      `card.component.html`". A location that fans out past the size
      limit of step 4 stays a stop.
+   - Name the parts the change passes through, and go through the
+     three cases of the bullet "Runtime model" of `## Briefing` with
+     them. Where the task changes what the diagram of an earlier log
+     shows, the case of that diagram holds, in however few parts the
+     task changes it: the test is whether a participant, a message or
+     a state of that diagram differs after the task. Where a case
+     holds, the briefing gets the diagram; where none holds, it gets
+     the sentence that `## Task log` gives for a briefing without a
+     diagram.
    - Then write the log file: the front matter fields `stage`, `task`
      and `run`, the title, the section `Briefing`, and the section
      `Own decisions` with the differences from the Key Locations
@@ -381,9 +396,14 @@ outcome: done                  # done | blocked
   above explain the fields and are not part of a log.
 - **Briefing.** Written before the first code change and never
   rewritten afterwards. Its content and reading order are those of
-  `## Briefing`, with a few short sentences per part and a runtime
-  model as Mermaid. Its last line is `Files planned: <n>`, the files
-  the change touches without the log.
+  `## Briefing`, with a few short sentences per part. The runtime
+  model is one Mermaid diagram, before the code excerpts. A briefing
+  without a diagram holds one sentence in its place, and one only: it
+  names the parts the change passes through and says that none of the
+  three cases holds, such as "The change passes through
+  `CardComponent` and `formatDate`: none of the three cases holds."
+  Its last line is `Files planned: <n>`, the files the change touches
+  without the log.
 - **Own decisions.** Numbered entries `D1`, `D2`, …; `none` when there
   is none. An entry is a choice between valid implementations that the
   task block left open and that a reviewer could reasonably have made
@@ -523,9 +543,9 @@ findings: 1
      that has one.
    - **Runtime model first.** If the predecessor log (or another log
      read below) has a `Runtime model` section and this task touches
-     the same state, read that section before the rest: it is the
-     picture the briefing's runtime model starts from, and the
-     briefing shows what this task changes in it.
+     the same state or the same flow, read that section before the
+     rest: it is the picture the briefing's runtime model starts
+     from, and the briefing shows what this task changes in it.
    - If no heading precedes `## Task N`, skip the predecessor read.
    - **Bounded relevance search across older logs.** Extract
      concrete terms from the requested task block — file paths,
@@ -644,7 +664,9 @@ this reading order:
 - **Runtime model (only when the task has one):** if the task
   introduces or changes state that outlives a call — a registry,
   a slot, a cursor, a lifecycle with more than two states — or a
-  protocol between parties (client, server, engine), show it as a
+  protocol between parties (client, server, engine), or a value or
+  an event that passes through more than two parts (a component, a
+  service, a store, a query), show it as a
   diagram before the code excerpts: a sequence diagram for
   who-calls-whom over time and across connections, a state
   diagram for a lifecycle. ASCII in the terminal, which renders
@@ -652,7 +674,7 @@ this reading order:
   A diagram shows time, concurrency and
   ownership of state, which excerpts cannot; it never replaces
   the excerpt that carries the local invariant. Skip it for a
-  change without such state — a diagram of a rename is noise.
+  change with none of the three — a diagram of a rename is noise.
   When the predecessor log already has a `Runtime model`, start
   from it and show what this task changes.
 - **How it fits together:** the few participating parts, who
