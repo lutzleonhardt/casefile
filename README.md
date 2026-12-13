@@ -317,11 +317,13 @@ waiting. Those variants live in `unattended/`:
 | Skill | Job |
 |---|---|
 | `plan-run` | Plan the spec from the prompt: writes `plan.md` and a creation log with the run's own decisions. Presents no draft and does not commit. |
-| `task-run` | Execute one task of the plan in four phases: Brief writes the briefing into the task log before the first code change, Implement makes the change, Log adds the result and the run's own decisions, Commit lands code and log as one commit `task-<N>:`. |
+| `task-run` | Execute one task of the plan in five phases: Brief writes the briefing into the task log before the first code change, Implement makes the change, Log adds the result and the run's own decisions, Review has a reviewer read the change and fixes the findings that a fixed table sorts as to fix, Commit lands code and log as one commit `task-<N>:`. |
 | `task-review` | Review the uncommitted change of a task: a reviewer, a helper with a fresh context, reads the change and its log and writes a findings file, with a place, a claim, a trigger and four ratings per finding. It changes no file of the repository. |
 
 A caller may place steps of its own between two phases of `task-run`,
-such as its gate between Implement and Log.
+such as its gate between Implement and Log. Two steps inside the phase
+Review are the caller's as well: the start of the reviewer, and the
+gate after a round of corrections.
 
 A task run that cannot finish its task stops, and `task-run` lists
 every stop in one place. A stopped run makes no commit and stages
@@ -333,7 +335,9 @@ where the caller names none. Where a changed plan lets the task
 finish, the proposal holds complete task blocks inside one fenced code
 block, which can be put into the plan as they stand. A stop after the
 briefing also leaves the task log untracked, with `outcome: blocked`
-and the report under `### Blocked`.
+and the report under `### Blocked`. A review that leaves no findings
+file is such a stop: no run commits a change whose review it cannot
+read.
 
 - **Generated.** Each skill is rendered from
   `unattended/<name>.tmpl.md`: the template states the procedure of a
@@ -367,6 +371,14 @@ and the report under `### Blocked`.
   - The findings file is the contract between a reviewer and a run:
     the reviewer writes it to a path the caller names, outside the
     working tree, and its last line is the number of its findings.
+  - `task-run` names the skill `task-review`, so a workflow takes both
+    at one commit. The caller names the path of the findings file and
+    says how a reviewer is started.
+  - Fixed names, for a caller and for a later reader of a task log:
+    the phases Brief, Implement, Log, Review and Commit; in a task log
+    the field `gate`, the sections `### Own decisions` and
+    `### Review findings`, and the states `fixed`, `declined` and
+    `open` of a finding.
   - The repository stays readable without credentials, and a pinned
     commit stays reachable from a branch.
   - A task run does not run `casefile check`. A repository with checks

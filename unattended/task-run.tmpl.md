@@ -1,15 +1,16 @@
 ---
 name: task-run
 description: Execute one task of a plan in a run without a human in the
-  session, from its briefing through implementation and log to its
-  commit. Briefing and result are written into the task log.
+  session, from its briefing through implementation, log and review to
+  its commit. Briefing and result are written into the task log.
 ---
 # Execute a Task in a Run
 
 A run has no human in the session. This skill executes one task of the
-plan of the current branch scope, from its briefing to its commit.
-Nobody reads the terminal of a run, so the briefing and the result
-report stand in the task log.
+plan of the current branch scope, from its briefing through
+implementation, log and review to its commit. Nobody reads the
+terminal of a run, so the briefing and the result report stand in the
+task log.
 
 ## Inputs
 
@@ -20,6 +21,9 @@ All come from the prompt:
 - **The verdict line of the caller's gate,** optional. A caller with a
   gate runs it between the phases Implement and Log, and the line the
   gate prints is this input.
+- **The path of the findings file.** The caller names it, and it lies
+  outside the working tree. It is no optional input: the reviewer of
+  the phase Review writes that file, and the run reads it.
 
 A missing optional input is written as `none`.
 
@@ -31,8 +35,9 @@ skill earlier switches the branch before that phase.
 The text under `## Work scope`, the sections `## Prepare the task`,
 `## Briefing` and `## Result report`, and the sections under
 `## Log sections` are copied from the interactive skills, which a
-person drives. They are the included sections. Read them by these
-rules:
+person drives. The text under `## The findings file` is copied from
+the file that the skill of the reviewer includes as well. They are the
+included sections. Read them by these rules:
 
 - **Nobody answers.** A run shows no question and no approval wait.
 - **Decide and record.** Where an included section offers a choice or
@@ -62,10 +67,12 @@ rules:
 - **One phase at a time.** A phase is finished, and the results of its
   calls are read, before the first call of the next phase. A step of
   the caller between two phases is such a boundary as well: its result
-  is read before the run goes on. No call of a later phase is sent
-  together with a call of an earlier one, and no shell command holds
-  steps of two phases. A gate runs in a shell command of its own, in a
-  turn without a call that writes a file or commits.
+  is read before the run goes on. The two steps of the caller inside
+  the phase Review are boundaries of the same kind: the start of the
+  reviewer and the gate after a round. No call of a later phase is
+  sent together with a call of an earlier one, and no shell command
+  holds steps of two phases. A gate runs in a shell command of its
+  own, in a turn without a call that writes a file or commits.
 - **A stop ends the run.** `## What stops a run` lists the stops, and
   `## Blocked path` says how a stopped run ends: without a commit and
   with a report.
@@ -76,9 +83,11 @@ rules:
 
 ## Phases
 
-Four phases, in this order. Their names are fixed, so that a caller can
-refer to them: a caller may place steps of its own between two phases,
-such as its gate between Implement and Log.
+Five phases, in this order: Brief, Implement, Log, Review and Commit.
+Their names are fixed, so that a caller can refer to them: a caller
+may place steps of its own between two phases, such as its gate
+between Implement and Log, and two steps inside the phase Review are
+the caller's.
 
 1. **Brief.**
    - Resolve the roots. If `mode` is not `home`, stop.
@@ -129,7 +138,33 @@ such as its gate between Implement and Log.
 3. **Log.** Append the further own decisions, write `Result` and the
    four sections under `## Log sections`, and complete the front
    matter with `gate` and `outcome`.
-4. **Commit.**
+4. **Review.** Every run reviews: a reviewer, a helper with a fresh
+   context that follows the skill `task-review`, reads the change
+   once its log is complete and before it is committed. How a helper
+   is started is the caller's. The steps, in this order:
+   1. Run `git status --short` and bring `Files Modified` in line with
+      it, by the rule of the phase Commit. The log then names every
+      file of the change.
+   2. Remove a file that already lies at the path of the findings
+      file.
+   3. Have the caller start the reviewer. The prompt to it holds these
+      four things, and nothing of what the run thinks of its change:
+      - the skill `task-review`, by its name and by the path of its
+        file, which the caller knows;
+      - the change: the files that `Files Modified` lists. For a file
+        marked `modified` or `deleted`, `git diff HEAD -- <path>`
+        prints the change. A file marked `new` is untracked, and its
+        whole content is the change;
+      - the path of the log;
+      - the path of the findings file.
+   4. Read the findings file. Take no finding from the answer of the
+      reviewer. A path without a file, or a file that does not end
+      with the line `findings: <n>`, is a review without a findings
+      file: stop.
+   5. Sort every finding by the table of `## Sorting the findings`.
+   6. Make the rounds of corrections, as that section says.
+   7. Bring the log in line, as `## Task log` says for this phase.
+5. **Commit.**
    - Compare `git status --short` with `Files Modified`. A changed
      file that belongs to the task is added to the log. Any other
      changed file stays unstaged and is not reverted. A listed file
@@ -148,6 +183,45 @@ such as its gate between Implement and Log.
      ```
    - No push and no amend. The final message names the commit and the
      log.
+
+## Sorting the findings
+
+The phase Review sorts every finding of the findings file by the first
+row of this table that fits:
+
+| Row | Finding | The run |
+|---|---|---|
+| 1 | Its claim does not hold: the code at the named place does not do what the finding says | declines it, with what the code shows |
+| 2 | Its fix would deviate from the plan block, or its `benefit` is `high` and its `cost` is `large` | lists it as open |
+| 3 | Its `reach` is `reachable`, and its `benefit` is `high` or it is `inside` with a `cost` of `small` | fixes it |
+| 4 | Any other | declines it, with the reason |
+
+- The four values are those of the findings file; the run does not
+  rate again.
+- A value outside its set counts as the cautious one: a `reach` other
+  than `reachable` as `theoretical`, a `benefit` other than `high` as
+  `low`, a `cost` other than `small` as `large`, an `inside` other
+  than `yes` as `no`.
+- Whether a fix would deviate from the plan block is the judgment of
+  the run: the fix would go against an instruction or a criterion of
+  the block.
+
+**Rounds.** A round is one pass of corrections: the run fixes every
+finding of row 3, each by the smallest change that removes it and with
+a test where it changes behavior, and then the verification runs: the
+caller's gate or, without one, the task-local verification.
+
+- Without a finding to fix there is no round and no further
+  verification.
+- Where a fix turns out to be large, the run takes it back and sorts
+  the finding again with `cost: large`.
+- A second round follows only when the verification after the first
+  is not green: the run repairs the fix that broke it, or takes that
+  fix back, and the verification runs again. A finding that is still
+  to fix after the second round is listed as open.
+- There is no third round, and the reviewer is called once, before
+  the first.
+- After the last verification the run changes no file but the log.
 
 ## What stops a run
 
@@ -170,8 +244,14 @@ Every stop of a run, in this one list:
   does not count.
 - No concrete output would prove that the task worked.
 - A criterion stays `skipped` without a deliberate scope decision.
-- The caller stops the run between two phases, such as after a gate
-  that is not green twice.
+- The review leaves no findings file: after the answer of the
+  reviewer the path holds no file, or a file that does not end with
+  the line `findings: <n>`.
+- The verification is not green after the second round of
+  corrections.
+- The caller stops the run, between two phases or at one of its steps
+  inside the phase Review: such as after a gate that is not green
+  twice, or with a reviewer that cannot be started.
 
 No stop:
 
@@ -200,6 +280,8 @@ message that names the channel. The report has three parts:
      read the same.
    - *The first checks of the phase Brief:* the path or the output
      that shows the stop, such as the path of the tracked log.
+   - *A review without a findings file:* the path of the findings
+     file, and the answer of the reviewer verbatim.
 3. **Proposal.** Where a changed plan lets the task finish: the plan
    change as task blocks, either the changed block of the task or the
    blocks `N.1`, `N.2` that split it. Otherwise one sentence on what
@@ -220,10 +302,10 @@ The log file of the task exists from the end of the phase Brief. A
 stop after that ends in the log as well: set `outcome: blocked`, write
 `gate` with the last verdict line of the caller or `none`, append the
 report as `### Blocked` after the last section the file holds, and
-leave the file untracked. A stop of the caller between two phases
-takes this path too. A stop before the log exists writes no log: the
-report stands in the channel of the caller or in the final message,
-and nowhere else.
+leave the file untracked. A stop of the caller takes this path too,
+between two phases as inside the phase Review. A stop before the log
+exists writes no log: the report stands in the channel of the caller
+or in the final message, and nowhere else.
 
 ## Where the included sections expect a person
 
@@ -266,6 +348,7 @@ outcome: done                  # done | blocked
 ### Briefing
 ### Own decisions
 ### Result
+### Review findings
 ### Files Modified
 ### Test Evidence
 ### Acceptance Coverage
@@ -298,6 +381,28 @@ outcome: done                  # done | blocked
   `Files planned`, and neither number counts the log. When the built
   runtime model differs from the diagram of the briefing, `Result`
   shows it as built.
+- **Review findings.** Written in the phase Review, between `Result`
+  and `Files Modified`. One entry per finding of the findings file, in
+  its order and with its ID, also where two findings name the same
+  place; `none` when the file holds no finding:
+
+  ```
+  - **F1** (fixed) — `src/app/issue.ts:24` — the search matches markup inside a description. Rated: reachable, benefit high, cost small, inside. Fix: the markup is stripped before matching; test in `issue.spec.ts`.
+  - **F2** (declined) — `src/app/issue.spec.ts:25` — the test of the board filter lives in the spec of the utils. Rated: reachable, benefit low, cost large, outside. Reason: low benefit for a large fix.
+  - **F3** (open) — `src/app/board.ts:80` — … Rated: … Reason: the fix is large and of high benefit.
+  ```
+
+  The state is one of `fixed`, `declined` and `open`. An entry holds
+  the place and the claim of the finding and its four ratings, then
+  what the fix changed or the reason. The ratings stand in the order
+  `reach`, `benefit`, `cost` and `inside`, the last one as `inside` or
+  `outside`.
+- **What the phase Review brings in line.** The section
+  `Review findings`; `Result`, `Files Modified`, `Test Evidence` and
+  `Acceptance Coverage` where a fix changed what they say; `gate` and
+  `Test Evidence` with the verdict line of the last gate run.
+  `Briefing` is not rewritten, and `Own decisions` gets a further
+  entry where a fix took a choice.
 - **Shared sections.** The four sections under `## Log sections`.
 - **Blocked.** Only the log of a stopped run holds `outcome: blocked`
   and a section `### Blocked`; `## Blocked path` says how both are
@@ -307,6 +412,10 @@ outcome: done                  # done | blocked
   with a promotion rule, the git state, sessions, session markers,
   merge rules.
 - **Size.** Orientation: at most 6 KB.
+
+## The findings file
+
+{{ include unattended/findings-file.md }}
 
 {{ include skills/start-task/SKILL.md from "## Prepare the task" until "<!-- shared-block-end" }}
 
