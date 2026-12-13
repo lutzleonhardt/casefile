@@ -137,7 +137,9 @@ the caller's.
    - Without a gate, run the task-local verification yourself.
 3. **Log.** Append the further own decisions, write `Result` and the
    four sections under `## Log sections`, and complete the front
-   matter with `gate` and `outcome`.
+   matter with `gate` and `outcome`. The file of this phase holds no
+   heading `### Review findings`, not as a placeholder either: the
+   phase Review writes that section.
 4. **Review.** Every run reviews: a reviewer, a helper with a fresh
    context that follows the skill `task-review`, reads the change
    once its log is complete and before it is committed. How a helper
@@ -381,10 +383,11 @@ outcome: done                  # done | blocked
   `Files planned`, and neither number counts the log. When the built
   runtime model differs from the diagram of the briefing, `Result`
   shows it as built.
-- **Review findings.** Written in the phase Review, between `Result`
-  and `Files Modified`. One entry per finding of the findings file, in
-  its order and with its ID, also where two findings name the same
-  place; `none` when the file holds no finding:
+- **Review findings.** The phase Review writes this section once the
+  findings file is read, between `Result` and `Files Modified`; before
+  that the log holds no such heading. One entry per finding of the
+  findings file, in its order and with its ID, also where two findings
+  name the same place; `none` when the file holds no finding:
 
   ```
   - **F1** (fixed) — `src/app/issue.ts:24` — the search matches markup inside a description. Rated: reachable, benefit high, cost small, inside. Fix: the markup is stripped before matching; test in `issue.spec.ts`.
