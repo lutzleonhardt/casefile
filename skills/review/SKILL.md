@@ -208,7 +208,12 @@ construct edge cases to fill it. Each hotspot has:
 - What the concern is, and the damage if it occurs
 - Trigger: a concrete path in *this* app that reaches it, or the
   literal word `theoretical`
-- Fix cost: one line — roughly how much complexity the fix adds
+- Fix cost: `small` or `large`, then one line — roughly how much
+  complexity the fix adds. `small` is a local change: a few lines in
+  at most two files, no new file but a test, and no changed interface
+  that other files use
+- Benefit: `high` or `low`, then one line — what the fix buys: the
+  damage it removes, weighed by how likely the trigger is
 - What to check or consider
 
 ### Blind Spots
@@ -223,6 +228,10 @@ inspected or modified. Be specific:
   task log
 
 For each blind spot, explain WHY it might matter.
+
+<!-- shared-block-end: the text from "### Hotspots" up to this line is
+     copied into unattended/task-review/SKILL.md. Keep it free of
+     wording that waits for a person. Below this line: interactive only. -->
 
 ## Full mode output:
 
@@ -320,7 +329,7 @@ If no such restructuring exists, say `Not needed`.
 ### 5. Hotspot Details
 For each risk flag in the Coverage Path, provide the same details as
 quick-mode Hotspots: severity, AC ID or `no AC`, file/line reference,
-concern and damage, trigger, fix cost, and what to check.
+concern and damage, trigger, fix cost, benefit, and what to check.
 
 ### 6. Blind Spots / Residual Risk
 List only risks that remain after the coverage pass, such as files that

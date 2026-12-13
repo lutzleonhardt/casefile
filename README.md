@@ -318,6 +318,7 @@ waiting. Those variants live in `unattended/`:
 |---|---|
 | `plan-run` | Plan the spec from the prompt: writes `plan.md` and a creation log with the run's own decisions. Presents no draft and does not commit. |
 | `task-run` | Execute one task of the plan in four phases: Brief writes the briefing into the task log before the first code change, Implement makes the change, Log adds the result and the run's own decisions, Commit lands code and log as one commit `task-<N>:`. |
+| `task-review` | Review the uncommitted change of a task: a reviewer, a helper with a fresh context, reads the change and its log and writes a findings file, with a place, a claim, a trigger and four ratings per finding. It changes no file of the repository. |
 
 A caller may place steps of its own between two phases of `task-run`,
 such as its gate between Implement and Log.
@@ -363,6 +364,9 @@ and the report under `### Blocked`.
     commit, and an update moves skills and CLI together.
   - Installers rewrite the front matter, so only the body of a skill
     is stable.
+  - The findings file is the contract between a reviewer and a run:
+    the reviewer writes it to a path the caller names, outside the
+    working tree, and its last line is the number of its findings.
   - The repository stays readable without credentials, and a pinned
     commit stays reachable from a branch.
   - A task run does not run `casefile check`. A repository with checks
