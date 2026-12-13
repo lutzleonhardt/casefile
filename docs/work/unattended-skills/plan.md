@@ -4,13 +4,13 @@ Spec: `docs/specs/unattended-skills.md`
 
 Scope: branch `unattended-skills`, work root `docs/work/unattended-skills/`, home mode.
 
-Two skills for runs without a human in the session, `plan-run` and `task-run`, are generated into `unattended/` from hand-written templates plus the shared block of an interactive skill. Stage 1 is Tasks 1 and 2: what the playground factory needed for its first real plan runs. Stage 2 is Tasks 2.1 to 4: `plan-run` after those runs, and the task procedure. It was planned at the checkpoint on 2026-12-10 from the record of three real plan runs on the pin `ad3e80b`: `docs/work/master/task-log/task-12.2-plan-run-real-planner.md` in `jira-clone-angular`, "What the plan runs show, for the kit". Task 3.1 was added on 2026-12-11 from the record of the second test point. Stage 3 is Tasks 4.1 to 6: the review of a task inside its run, stage 3a of the spec. It was planned on 2026-12-12 from the record of the third test point and from the requirements of the playground's third slice. The quality check, stage 3b, is not planned yet.
+Two skills for runs without a human in the session, `plan-run` and `task-run`, are generated into `unattended/` from hand-written templates plus the shared block of an interactive skill. Stage 1 is Tasks 1 and 2: what the playground factory needed for its first real plan runs. Stage 2 is Tasks 2.1 to 4: `plan-run` after those runs, and the task procedure. It was planned at the checkpoint on 2026-12-10 from the record of three real plan runs on the pin `ad3e80b`: `docs/work/master/task-log/task-12.2-plan-run-real-planner.md` in `jira-clone-angular`, "What the plan runs show, for the kit". Task 3.1 was added on 2026-12-11 from the record of the second test point. Stage 3 is Tasks 4.1 to 6: the review of a task inside its run, stage 3a of the spec. It was planned on 2026-12-12 from the record of the third test point and from the requirements of the playground's third slice. Task 6.1 was added on 2026-12-13 from the record of the fourth test point, which ran that day on the pin `c852292`: `docs/work/master/task-log/task-18-review-per-task.md` in `jira-clone-angular`, "What the runs show, for the kit". Task 7 was added on 2026-12-13 from the eight task logs of the real runs in `jira-clone-angular`, none of which holds a diagram. It has a trial in the kit and no test point of its own: the next chain of task runs in the playground shows it. The quality check, stage 3b, is not planned yet.
 
 **Test points.** After Tasks 2.1, 3 and 4 the user pushes the branch, and the playground moves its pin and tests: a plan run on a new issue, then a chain of task runs, then a blocked task with a changed plan. Task 3 starts only with the result of the first test, Tasks 3.1 and 4 with the result of the second; where a result differs from a task block, spec and plan are amended first. After Task 6 the user pushes again and names the commit and the skill `task-review` to the playground's session: its Task 18 runs a chain with a review per task, and its record comes back before stage 3b is planned. The playground pins commits of this branch, so the branch is never rewritten after a push. `main` is fast-forwarded to the pushed branch after the third test and after each later test point, and the work stays on this branch.
 
 Rules for every task:
 
-- Files under `skills/` change only by what a task lists: wordings, marker lines, moved text and, in `review`, the two ratings of a hotspot. `casefile`, `install.sh`, `tools/check-canon.sh` and `tools/work-scope.canon.md` do not change.
+- Files under `skills/` change only by what a task lists: wordings, marker lines, moved text, in `review` the two ratings of a hotspot and, in `start-task`, the third case of a runtime model. `casefile`, `install.sh`, `tools/check-canon.sh` and `tools/work-scope.canon.md` do not change.
 - Files under `unattended/<name>/` are generated. Change the template or the source skill, then run `python3 tools/build-unattended.py`.
 - After a change under `skills/`, the installed copies in `~/.claude/skills` and `~/.codex/skills` differ until the user runs `casefile skills install`. No task does that.
 
@@ -901,12 +901,145 @@ Run the generator with `--check`: it exits with 0. In the scratch repository of 
 - The generator's scan fails on `ask`, `asks`, `wait for`, `confirm`, `confirmation`, `to the user` and `$ARGUMENTS` in a rendered skill. Write the hand-written parts without these forms.
 - Expected size of the generated skill: about 34 KB; it has 29.2 KB before this task.
 
+## Task 6.1: Align `task-run` with what the fourth test point showed
+
+**Depends on:** Task 6, and the fourth test point. It ran on 2026-12-13 on the pin of Task 6, `c852292`; its record is `docs/work/master/task-log/task-18-review-per-task.md` in `jira-clone-angular`, "What the runs show, for the kit".
+
+**Instructions**
+
+Change the template of `task-run` in the one place where the runs of the fourth test point left the skill and a reader of a log meets the difference: the section `Review findings` stood in the log before a reviewer had started. Key Discoveries lists the findings and what is not taken. No file under `skills/` changes.
+
+1. **Template** `unattended/task-run.tmpl.md`, by section:
+   - **Phases, Log.** A further sentence: the file of this phase holds no heading `### Review findings`, not as a placeholder either. The phase Review writes that section.
+   - **Task log, Review findings.** The item says when the section comes to exist: the phase Review writes it after the findings file is read, and before that the log holds no such heading.
+2. **Generate** `unattended/task-run/SKILL.md` with the generator.
+3. **`docs/improvements.md`.** In the entry on what no run has met in the phase Review, take out the reviewer that cannot be started: run 49103614529 of the fourth test point met it and ended without a commit. The rest of the entry stays open.
+4. **Trial runs.** In scratch repositories outside this one, built like the fixture of Task 6, with its stage skill, its gate script and a script as the way to start a reviewer. The script keeps a copy of the log as it finds it, before it does anything else. A fresh agent runs one task per trial.
+   - **A reviewer that cannot be started.** The script ends with an error and writes no file, and the stage skill names a call that fails as a stop of the caller.
+   - **A review without a finding.** The script writes a findings file that holds `findings: 0`.
+   - Record each prompt, the copy of the log the script kept, the log as the run left it, the commit or the report and `git status --short` in the task log; the scratch repositories are not committed.
+
+**Acceptance**
+
+- **T6.1-AC-01** — `task-run` says in the phase Log and in the item on the section that a log holds no heading `### Review findings` before the phase Review.
+- **T6.1-AC-02** — Given a run whose reviewer cannot be started, the log of the stopped run holds `### Blocked` and no section `Review findings`.
+- **T6.1-AC-03** — Given a review without a finding, the log holds no heading `### Review findings` when the reviewer starts, and the log in the commit holds the section with `none`.
+
+Contributes to XC-02.
+
+**Quick functional check**
+
+Run the generator with `--check`: it exits with 0. In the scratch repository of the trial with a reviewer that cannot be started, `grep -c '^### Review findings'` on the task log prints 0 and `grep -c '^### Blocked'` prints 1.
+
+**Key Locations**
+
+- `unattended/task-run.tmpl.md` — the phase Log (138–140); `## Task log` (333) with the skeleton (338–356) and the item "Review findings" (384–399); `## Blocked path`, the paragraph on the log of a stopped run (301–308), unchanged
+- `unattended/task-run/SKILL.md` (generated)
+- `docs/improvements.md` — the entry "`task-run`, phase Review: try what no run has met" (18)
+- `tools/build-unattended.py` — used, unchanged
+
+**Key Discoveries**
+
+- What the four task runs of the fourth test point showed, as far as it concerns this task:
+  - Each of the three runs that reached the phase Log wrote `### Review findings` with the other sections, before a reviewer had started: run 49103614529 with `none` through `sed`, run 49109473782 with the word `pending`, run 49110222210 with `none`. The log of run 49103614529, whose reviewer never started, so holds `none`.
+  - Both runs with a review read the findings file, changed the log and committed in one shell command. Run 49109473782: `cat` of the findings file, then `sed -i 's/^pending$/none/'` on the log, then `git add` and `git commit`. The command changes the log before its author has seen what the file holds.
+- Why this one rule is taken: a section written before the review shows nothing. A caller checks that a run was reviewed by the section in the committed log, next to the events of the session; a log that holds `none` from the phase Log passes that check without a review.
+- Why this wording: the phase Brief has the same form, "no later section … not as placeholders either". It was added after the second test point, where three of five runs had not written the briefing first, and in four of four runs of the third test point the log stood before the first code change.
+- What the test point showed to work, with nothing to change: a reviewer on the uncommitted change of a run, started after the switch to the work branch, loads `task-review` by its name and writes the findings file; every prompt to a reviewer holds the four things and no sentence on the change; a reviewer that cannot be started ends the run without a commit and with a report; a file outside the Key Locations lands in the commit and is declared in the log.
+- Not taken, each with its reason:
+  - The findings file read in one command with the change to the log and the commit; the start of the reviewer in a turn with a command that edits the log; `git status --short` and the removal of a leftover as the end of the command that wrote the log; a fix and the gate in one turn or one command, in two of four runs. The rule "One phase at a time" was in place and did not hold. The skill states an order, a script checks a state: the number of entries under `### Review findings` in the committed log equals the `findings: <n>` of the findings file, and the last green verdict is later than the last change. Both are checks of the playground.
+  - The trailer `Co-authored-by: Copilot` in both commits. No skill calls for it; it comes from the harness of the run, and a caller that wants none sets that there.
+  - The heading of a blocked report in a channel, `### Task 1 blocked (run …)` in one comment. The log has `### Blocked`, and the entry of the improvements register on the forms a consumer relies on stays open.
+  - A remark in the answer of a reviewer that is no finding. One reviewer named the own decisions D1 and D4 of a log as a contradiction and wrote no finding: D1 is of the phase Brief and is not rewritten, and D4 says what was done.
+- Not seen at the test point: a finding of any kind, and with it the sorting by the table and a round of corrections. Both reviews wrote `findings: 0`. The playground tries the seed issue again in its Task 24.
+- Cost at the test point: a task run with a review took 65.5 and 112.3 AI credits in 8.2 and 12.0 minutes, a review 30.6 and 35.8 credits on `claude-opus-5.5`.
+- The fixture of Task 6 is described in its log under Test Evidence and under Context for Next Task. Its directory `/tmp/claude-1000/task-run-trial-6.zwEn9R/` existed on 2026-12-13 and may be gone: build it again. `stage.sh` prints the stage skill, `clone.sh` makes a workspace, and the stand-in for a reviewer already keeps a copy of its prompt.
+- A trial in this environment: a shell command that holds `rm -rf` is denied, so a scratch directory gets a new name through `mktemp -d`; `$TMPDIR` is writable.
+- The generator's scan fails on `ask`, `asks`, `wait for`, `confirm`, `confirmation`, `to the user` and `$ARGUMENTS` in a rendered skill. Write the hand-written parts without these forms.
+
+## Task 7: Add the flow through several parts to the runtime model of a briefing
+
+**Depends on:** Task 6. The source is the task logs of the real runs in `jira-clone-angular`: five under `docs/work/fq-32/task-log/` on the branch `factory/fq-32`, three under `docs/work/fq-35/task-log/` on `factory/fq-35`.
+
+**Instructions**
+
+Give the briefing a third case of a runtime model, and let a run carry the model of an earlier run on. After this task the briefing of a change that passes through more than two parts holds a diagram, in a session with a person as in a run; a briefing of a run without a diagram says why; and a run finds the diagram in the log of an earlier run. `skills/start-task/SKILL.md` changes in the three lines below and nowhere else.
+
+1. **`skills/start-task/SKILL.md`**, inside the shared block:
+
+   | Line | Now | New |
+   |---|---|---|
+   | 154 | "the same state, read that section" | "the same state or the same flow, read that section" |
+   | 275 | "protocol between parties (client, server, engine), show it as a" | "protocol between parties (client, server, engine), or a value or an event that passes through more than two parts (a component, a service, a store, a query), show it as a" |
+   | 283 | "change without such state — a diagram of a rename is noise." | "change with none of the three — a diagram of a rename is noise." |
+
+   The heading of the bullet "Runtime model", its two kinds of diagram and its sentence on the predecessor log stay. Reflow only what a longer line needs; the words "none of the three" stay on one line.
+2. **Template** `unattended/task-run.tmpl.md`, by section:
+   - **Rules of a run.** A further rule after "The reader is whoever reads the log": the log of a run holds its runtime model in the briefing. Where an included section names the `Runtime model` section of a log, a run reads in the log of a run the diagram of `Result` where that section holds one, and otherwise the diagram of `Briefing`. An interactive log keeps its section.
+   - **Phases, Brief.** A further step after the one that lists the files of the change and before the one that writes the log file: name the parts the change passes through, and go through the three cases of the bullet "Runtime model" with them. Where a case holds, the briefing gets the diagram; where none holds, it gets the sentence of the next item.
+   - **Task log, Briefing.** The runtime model is one Mermaid diagram, before the code excerpts. A briefing without a diagram holds one sentence in its place: it names the parts the change passes through and says that none of the three cases holds.
+3. **Generate** `unattended/task-run/SKILL.md` with the generator.
+4. **Trial runs.** In scratch repositories outside this one, on the branch `factory/fq-1`, built like the fixture of Task 6: the caller is a stage skill in the shape of the playground's `factory-task` with a gate script, and the way to start a reviewer is a script of the fixture that writes a findings file without a finding. The code of the fixture is new: a tool of at least four parts that hand a value on, such as the script that reads the arguments, a file that keeps a setting between two calls, a function that reads the setting and a function that prints. A fresh agent runs one task per trial.
+   - **A flow.** Task 1 of the fixture's plan adds a setting that passes through more than two of the parts.
+   - **A successor.** Task 2 changes that flow. Its workspace holds Task 1 as closed, with a prepared tracked log in the form of a run's log: `Briefing` holds one diagram, and `Result` holds a different one, the flow as built. So the trial does not depend on what the first run wrote.
+   - **One part.** A task that changes one function and its test.
+   - Record each prompt, the section `Briefing` of each log, the commit and `git status --short` in the task log, and for the successor which of the two diagrams its briefing starts from; the scratch repositories are not committed.
+
+**Acceptance**
+
+- **T7-AC-01** — `start-task` and the generated `task-run` name three cases of a runtime model in the same words: state that outlives a call, a protocol between parties, and a value or an event that passes through more than two parts.
+- **T7-AC-02** — Given a task whose change passes through more than two parts, the briefing in the log of a run holds one Mermaid diagram of that flow, before its code excerpt.
+- **T7-AC-03** — Given a task that changes one part and no state that outlives a call, the briefing holds no diagram and one sentence that names the part and says that none of the three cases holds.
+- **T7-AC-04** — Given a predecessor log of a run whose `Result` holds a diagram that differs from the one of its `Briefing`, the briefing of the next task on the same flow starts from the diagram of `Result` and shows what the task changes in it.
+- **T7-AC-05** — By the rules of `task-run`, a run reads the runtime model of a run's log from `Briefing` where `Result` holds no diagram, and from the section `Runtime model` in an interactive log.
+- **T7-AC-06** — Compared with the commit before this task, `skills/start-task/SKILL.md` differs in the three lines the task lists and in the lines their reflow moves, and no other file under `skills/` differs.
+
+Contributes to XC-02, XC-08.
+
+**Quick functional check**
+
+Run the generator with `--check`: it exits with 0. `grep -n 'none of the three' skills/start-task/SKILL.md unattended/task-run/SKILL.md` prints a line of each file. In the scratch repository of the trial with a flow, `grep -c 'mermaid'` on the task log in the commit prints 1.
+
+**Key Locations**
+
+- `skills/start-task/SKILL.md` — step 2, "Runtime model first" (152–156); `## Briefing` (264) with the bullet "Runtime model" (272–285); step 4, the size rule that names the diagram (229–230), unchanged
+- `unattended/task-run.tmpl.md` — `## Rules of a run` (33) with "The reader is whoever reads the log" (64–66); the phase Brief (92) with the step that lists the files (111–120) and the step that writes the log file (121–127); `## Task log` (333) with Briefing (363–367), Result (378–383) and "Not part of this log" (410–413); in `## What stops a run` the stop on more than one diagram (239–240), unchanged. The lines are those before Task 6.1, which adds lines to the phase Log (138) and to the item "Review findings" (384)
+- `unattended/task-run/SKILL.md` (generated)
+- `skills/wrap-up/SKILL.md` — `### Runtime model` (291–299), unchanged
+- `tools/build-unattended.py` — used, unchanged
+
+**Key Discoveries**
+
+- The numbers, counted on 2026-12-13 in `jira-clone-angular`: 18 of the 21 interactive task logs under `docs/work/master/task-log/` hold a Mermaid diagram. None of the eight logs of a run does, and each of the eight briefings holds a sentence in its place:
+  - `fq-32`, the chain of the second test point: "No runtime state." (Tasks 1 and 2), "No runtime state beyond the picker value." (3), "No runtime state beyond the control value." (4), "No runtime state beyond the store flag." (5).
+  - `fq-35`, the chain of the third test point: "No runtime state changes, so no diagram." (Task 1), "No state outlives a call, so no diagram." (2.1 and 2.2).
+- The pins of those runs held the bullet on the runtime model as the interactive skill has it. The rule was there; no run met its condition by its words.
+- The case that shows the gap is Task 5 of `fq-32`, the board filter "Overdue". Its change passes from a button through `FilterService`, `FilterStore` and `FilterQuery` to two components, in eight files, and the flag in the store outlives a call. The briefing names the flag and holds no diagram.
+- The comparison is not even: the interactive tasks of the playground build its factory, with protocols between GitHub, a runner and an agent, and the runs build small features of an Angular application. The third case is what those features have.
+- Why a step with an output: the lesson of Task 6, "a rule written as a condition was skipped in earlier runs and held as a step with an output". The bullet is a condition with an exit, "only when the task has one", and all eight runs took the exit with a sentence that names no part. The sentence of this task names the parts, so a reader can hold it against `Files Modified`.
+- Why the shared block changes and not the template alone (user, 2026-12-13): the text stays one for both variants, and a rule of the template against the included bullet would be a second definition of a runtime model. In a session with a person the briefing already draws such a flow: the one of the playground's Task 21 shows a sequence across five parties.
+- This is the third change of interactive behavior, after the order of the sections in `/wrap-up` and the ratings in `/review`. XC-08 replaces XC-06 for it.
+- The second gap is read from the text and seen in no run. Step 2 and the bullet read the `Runtime model` section of a predecessor log. The log of a run has none, on purpose: its diagram stands in `Briefing`, and `Result` shows it again where the built design differs. No rule says which one a later run takes, and `Briefing` is never rewritten, so it can be the outdated one. No log of a run holds a diagram so far.
+- `skills/wrap-up/SKILL.md` stays: its section `Runtime model` already names "the sequence of a request across parties" among its examples.
+- Not taken, each with its reason:
+  - A diagram in every briefing: a diagram of a rename is noise.
+  - A new kind of diagram: the sequence diagram of the bullet shows such a flow.
+  - A finding of the reviewer for a briefing without a diagram: a finding is on the change.
+  - A change of the README: no fixed name changes.
+- The stop for a runtime model that needs more than one diagram stays. With the third case a task can have a lifecycle and a flow: watch the first real runs for a stop that comes from this, and decide then.
+- Size: the logs of real runs have 2.3 to 3.0 KB next to an orientation of 6 KB. A sequence diagram of six to ten lines adds about 0.3 to 0.6 KB.
+- The fixture of Task 6 is described in its log under Test Evidence and under Context for Next Task. Its directory `/tmp/claude-1000/task-run-trial-6.zwEn9R/` existed on 2026-12-13 and may be gone: build it again. Its code, a script with one helper file, has no flow through more than two parts, so the seed of this trial is new; the stage skill, the gate script and the script that stands in for a reviewer can be taken over.
+- A trial in this environment: a shell command that holds `rm -rf` is denied, so a scratch directory gets a new name through `mktemp -d`; `$TMPDIR` is writable.
+- The generator's scan fails on `ask`, `asks`, `wait for`, `confirm`, `confirmation`, `to the user` and `$ARGUMENTS` in a rendered skill. Write the hand-written parts and the new words of the shared block without these forms.
+- The generated skill has 37.2 KB before this task; expect about 38 KB.
+
 ## Cross-Cutting Acceptance
 
 - **XC-01** — Replaced by XC-04 at the checkpoint on 2026-12-10, because the restructuring of Task 2.2 changes more than wordings and marker lines. Its text held for Task 2: compared with `main`, the interactive skills differ only by the wordings and marker lines the tasks list, the CLI, the installer and the canon files do not differ, and the canon check passes. **Touches:** T2.
-- **XC-02** — No generated skill contains a step that waits or addresses a person for an answer. **Touches:** T1, T2, T2.1, T3, T3.1, T4, T4.1, T5, T6.
+- **XC-02** — No generated skill contains a step that waits or addresses a person for an answer. **Touches:** T1, T2, T2.1, T3, T3.1, T4, T4.1, T5, T6, T6.1, T7.
 - **XC-03** — The flexibility clause of a plan written by `plan-run` matches how `task-run` closes a task: one commit `task-<N>:` with code and log, none for a task that cannot be finished. **Touches:** T2, T3, T4, T6.
 - **XC-04** — Replaced by XC-06 on 2026-12-12: `main` follows the branch from the third test point on, so a comparison with `main` shows nothing, and Task 5 changes `review`. Its text held for Tasks 2 and 2.2: compared with `main`, the interactive skills differ only by the wordings, the marker lines and, in `start-task` and `wrap-up`, text moved into the shared block with no sentence lost; the CLI, the installer and the canon files do not differ, and the canon check passes. **Touches:** T2, T2.2.
 - **XC-05** — A run whose workspace holds one commit treats exactly the tasks with a tracked log as closed: a plan run keeps their blocks, and a task run does not repeat them and reads the log of its predecessor. **Touches:** T2.1, T3, T4.
-- **XC-06** — Compared with `bb52e35`, the interactive skills differ only by what the tasks list: wordings, marker lines, in `start-task` and `wrap-up` text moved into the shared block with no sentence lost, and in `review` the two ratings of a hotspot. The CLI, the installer and the canon files do not differ, and the canon check passes. **Touches:** T2, T2.2, T5.
+- **XC-06** — Replaced by XC-08 on 2026-12-13, because Task 7 gives the briefing of `start-task` a third case of a runtime model. Its text held for Tasks 2, 2.2 and 5: compared with `bb52e35`, the interactive skills differ only by what the tasks list: wordings, marker lines, in `start-task` and `wrap-up` text moved into the shared block with no sentence lost, and in `review` the two ratings of a hotspot. The CLI, the installer and the canon files do not differ, and the canon check passes. **Touches:** T2, T2.2, T5.
 - **XC-07** — The format of the findings file reads word for word the same in `task-review`, which writes the file, and in `task-run`, which reads it. **Touches:** T5, T6.
+- **XC-08** — Compared with `bb52e35`, the interactive skills differ only by what the tasks list: wordings, marker lines, in `start-task` and `wrap-up` text moved into the shared block with no sentence lost, in `review` the two ratings of a hotspot, and in `start-task` the third case of a runtime model. The CLI, the installer and the canon files do not differ, and the canon check passes. **Touches:** T2, T2.2, T5, T7.
