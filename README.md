@@ -316,7 +316,7 @@ waiting. Those variants live in `unattended/`:
 
 | Skill | Job |
 |---|---|
-| `plan-run` | Plan the spec from the prompt: writes `plan.md` and a creation log with the run's own decisions. Presents no draft and does not commit. |
+| `plan-run` | Plan the spec from the prompt, and the comments on the work where a caller hands them over: writes `plan.md` and a creation log with the run's own decisions, and the plan names every comment it read. Presents no draft and does not commit. |
 | `task-run` | Execute one task of the plan in six phases: Brief writes the briefing into the task log before the first code change, Implement makes the change, Log adds the result and the run's own decisions, Review has a reviewer read the change and fixes the findings that a fixed table sorts as to fix, Quality has a quality helper measure the change and fixes or accepts what the change made, Commit lands code and log as one commit `task-<N>:`. |
 | `task-review` | Review the uncommitted change of a task: a reviewer, a helper with a fresh context, reads the change and its log and writes a findings file, with a place, a claim, a trigger and four ratings per finding. It changes no file of the repository. |
 | `task-quality` | Measure the uncommitted change of a task: a quality helper, a helper with a fresh context, has the quality tool of the repository measure each source file of the change, classes every finding as `introduced`, `worsened` or `existed` by a second measurement of the file at its base, and writes a quality file. It changes no file of the repository. |
@@ -372,6 +372,21 @@ caller wanted measured and that nothing measured.
     commit, and an update moves skills and CLI together.
   - Installers rewrite the front matter, so only the body of a skill
     is stable.
+  - `plan-run` takes the comments on the work as an input. The caller
+    reads them, filters them and hands them over in the prompt, oldest
+    first: per comment its link and its text, its author and its date
+    where it has them, for a comment on a line of a change the path
+    and the line, and the excerpt of the diff where it has one, and
+    for a reply the link of the comment it answers. It may hand over
+    all of them on every run, and the plan tells which are new. A
+    comment without a link stops the run.
+  - A plan holds the link of a comment as handed over, character for
+    character, under `## Comments read` at its end, also for a comment
+    that changed nothing. So a caller finds a named comment by its
+    link in the text of `plan.md`; the run looks for it as a whole
+    word, `grep -cwF`, so that a link which is the start of a longer
+    one does not count as named. A run with nothing to change writes
+    no file.
   - The findings file is the contract between a reviewer and a run:
     the reviewer writes it to a path the caller names, outside the
     working tree, and its last line is the number of its findings.
