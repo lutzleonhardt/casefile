@@ -1,12 +1,12 @@
 # Unattended variant of the casefile skills
 
-Status: draft, 2026-12-10. Amended at the checkpoint on 2026-12-10, after the playground's first real plan runs: decisions 13 to 19 and every section they touch. Extended by stage 3 on 2026-12-12, the review of a task inside its run: decisions 23 to 32 and every section they touch. Line numbers refer to `skills/` at `bb52e35`.
+Status: draft, 2026-12-10. Amended at the checkpoint on 2026-12-10, after the playground's first real plan runs: decisions 13 to 19 and every section they touch. Extended by stage 3 on 2026-12-12, the review of a task inside its run: decisions 23 to 32 and every section they touch. Extended by stage 3b on 2026-12-14, the quality check of a task inside its run: decisions 36 to 43 and every section they touch. Line numbers refer to `skills/` at `bb52e35`.
 
 ## Goal
 
-A factory run has no human in the session. The interactive skills wait for approvals and ask questions, so a run cannot use them. This spec adds two skills for unattended runs, `plan-run` and `task-run`. They are generated from hand-written templates plus sections of the interactive skills, so the format rules both variants share exist once. The interactive skills keep their behavior and do not grow. Stage 3 adds a third skill, `task-review`, for the helper that reviews the change of a task inside its run.
+A factory run has no human in the session. The interactive skills wait for approvals and ask questions, so a run cannot use them. This spec adds two skills for unattended runs, `plan-run` and `task-run`. They are generated from hand-written templates plus sections of the interactive skills, so the format rules both variants share exist once. The interactive skills keep their behavior and do not grow. Stage 3 adds a third skill, `task-review`, for the helper that reviews the change of a task inside its run, and a fourth, `task-quality`, for the helper that has a quality tool measure that change.
 
-First consumer: the playground factory (`jira-clone-angular`, gh-aw with Copilot CLI), Tasks 12.2, 13 and 18 of its plan. A run there installs the generated skills and fetches the CLI file `casefile` at one pinned kit commit, and the playground wraps each skill in a stage skill of its own (see "What a consumer relies on").
+First consumer: the playground factory (`jira-clone-angular`, gh-aw with Copilot CLI), Tasks 12.2, 13, 18 and 22.2 of its plan. A run there installs the generated skills and fetches the CLI file `casefile` at one pinned kit commit, and the playground wraps each skill in a stage skill of its own (see "What a consumer relies on").
 
 Terms:
 
@@ -18,6 +18,9 @@ Terms:
 - **Reviewer** — a helper that the agent of a task run starts through its caller: a session with a fresh context that follows `task-review`, reads the change and its log, and writes the findings file.
 - **Findings file** — the file a reviewer writes, in the format of `unattended/findings-file.md`. It is all a run reads of a review.
 - **Round** — one pass of corrections in the phase Review: the fixes of the findings that were sorted as fix, then the verification.
+- **Quality helper** — a helper that the agent of a task run starts through its caller: a session with a fresh context that follows the quality skill the caller names, has the quality tool of the repository measure the files of the change, and writes the quality file.
+- **Quality file** — the file a quality helper writes, in the format of `unattended/quality-file.md`. It is all a run reads of a measurement.
+- **Measurement** — one call of the quality helper: it has the tool measure every file of the change. A run makes one, and a second one after a fix.
 
 ## Decisions
 
@@ -84,6 +87,31 @@ Decided on 2026-12-13, from the record of the fourth test point: `docs/work/mast
     - Not changed, because the wording was in place and did not hold (decisions 22 and 24): the findings file read in one shell command with the change to the log and the commit, in two of two runs with a review; the start of the reviewer in a turn with a command that edits the log; `git status --short` and the removal of a leftover as the end of the command that wrote the log; a fix and the gate in one turn or one command, in two of four runs. The state a caller checks for the first of them: the number of entries under `### Review findings` in the committed log equals the `findings: <n>` of the findings file.
     - Not changed: the trailer `Co-authored-by: Copilot` in both commits, which no skill calls for and which comes from the harness of the run; the heading of a blocked report in a channel, which varies while the log has `### Blocked`; and a remark in the answer of a reviewer that is no finding. One reviewer named two own decisions as a contradiction: the first is of the phase Brief and is not rewritten, and the later one says what was done.
 
+Decided for stage 3b on 2026-12-14. The sources, all in `jira-clone-angular`: the log of its Task 21, `docs/work/master/task-log/task-21-probe-quality-tool-path.md`, on what a tool on the host and a helper can do; the log of its Task 22.1, `task-22.1-quality-tool-in-workflow.md` in the same directory, with the tool as built; the requirements of its third slice, `docs/specs/playground-third-slice.md`, behaviors 6 to 10 and "What the casefile skills must do", points 5 to 9; and the block of its Task 22.2 in `docs/work/master/plan.md`, the consumer.
+
+36. **The quality check is a phase of `task-run`, and the caller names the quality skill.** The phase Quality stands between Review and Commit: the corrections of the review change structure, so the tool measures the change as it is committed. `task-run` names no tool, no vendor and no quality skill. The caller names the skill, by its name and by the path of its file, and starts the helper. `task-run` says what the prompt to the helper holds, what a run does with a finding, how often it measures and what the log holds. This meets the playground's criterion: another quality tool needs a change of the quality skill and of the tool definition, and none of the stage skill or of `task-run`. The quality skill is an optional input, because a quality tool belongs to a repository and not every repository has one: a run whose caller names none measures nothing, and its log says so where the result would stand. A caller that names a skill gets a measurement in every run, without a further condition (decision 25). Not taken: the run calls the tool itself. `task-run` would name the tool, and the playground's stage skill loads no skill after the switch to the work branch.
+37. **The kit's quality skill is `task-quality`, written by hand.** It is the run version of `/cs`, for a helper with a fresh context, and its name pairs with `task-review`. It calls one tool of the run, `code-health`, which takes one file and returns the JSON of `cs review` for it. It calls no shell command that needs a credential: the agent of a run holds no token, so the skill has no `cs auth status`, no `cs delta` and no `cs check`. It fixes nothing, judges no pass or fail, and changes no file of the repository.
+    - Its template includes the format of the quality file and nothing of `skills/cs/SKILL.md`, which stays as it is. The interactive skill runs `cs` in a shell, sorts by the lines a change touched with `cs delta` as the tiebreaker, triages and writes a register. None of these steps is open to a helper or is its job. What both skills hold, the shape of the JSON and which files are worth a measurement, is a few lines; a shared block would restructure a skill the installer does not manage for them.
+    - It is published as every unattended skill is, by its path at a commit: gh-aw takes a skill from the kit's public repository. `skills/cs/SKILL.md` is tracked in that repository already. Its sentence "private and excluded from any published skill bundle" says that the installer does not manage it, and no installer manages `task-quality` either. The skill holds no credential and names no account.
+38. **The quality file is the whole contract between a quality helper and a run,** as the findings file is for a review (decision 27). A run reads the file and never the answer of the helper. The format names no tool and no vendor: per file the answer of the tool as text, and per finding its place, what the tool measured and its class. So a repository with another tool brings a skill of its own that writes the same file, and `task-run` stays as it is. The last line of the file tells three outcomes apart, which the answer of a helper does not:
+    - `findings: <n>` closes a measurement, with `findings: 0` where the tool reported nothing;
+    - `tool: failed` closes the file of a tool that could not be called, with the answer of the tool above it;
+    - a path without a file, or a file without one of these last lines, is a measurement that did not finish.
+
+    The second and the third are stops. The path comes from the caller and lies outside the working tree. The format stands once, in `unattended/quality-file.md`, which both templates include.
+39. **Two measurements of a file tell what the change made.** `cs delta` is not open to a tool on the host: it would run `git status`, `git diff --staged` and `git show` in a repository whose configuration the agent writes. So the helper has a file measured as the change left it and, where that answer holds a finding, at its base: it writes the base with `git show HEAD:<path>` under the same file name into a scratch directory the caller names, because the tool takes the language of a file from its name. A finding is `introduced` where the base has none of its category on its function, `worsened` where the base has it with a smaller number, and `existed` otherwise. A new file has no base, and all of its findings are `introduced`. The line overlap of the interactive skill is not taken over: there the overlap proposes a bucket and `cs delta` breaks the tie, and the measurement of the base answers what the tie is about. The playground proposed this way, and it has not run; the fifth test point shows it.
+40. **A finding the change made is fixed or accepted; one that existed goes to the register.**
+    - `introduced` and `worsened` are the change's. The run fixes such a finding, or accepts it with a concrete reason in the log: the playground's behavior 7, and the default of the interactive gate.
+    - A fix of this phase changes structure and no behavior. It moves or splits code inside the files of the change, the tests stay as they are, and no interface that other files use changes. The reviewer has read the change before this phase and is called once (decision 30), so the verification is all that proves such a fix.
+    - Where the smallest fix would need more than that, or would deviate from the plan block, the run accepts the finding. The reason says which of the two holds and what the fix would take.
+    - A `worsened` finding is fixed when the tool reports it at the value of the base again: the rest of it existed.
+    - An `existed` finding gets an entry in the improvements register `<doc-root>/improvements.md`, and its code stays untouched. The interactive `/cs` writes `<doc-root>/tech-debt-backlog.md`. A run writes the register that `/wrap-up` and the playground already use, in its entry format, and the interactive skill is not changed for it. The register is then a file of the task: `Files Modified` lists it, and the commit holds it.
+41. **At most two measurements per run, and one round of fixes.** The first measurement follows the review, and without a fix it is the last one. After the fixes the verification runs, the caller's gate or the task-local one. Where it is not green, the run repairs the fix that broke it or takes that fix back, and the verification runs once more, as in the phase Review. Then the helper measures again, by the same prompt, and the log holds that result: the playground's "last result of the tool" is a measurement of the code that is committed. A finding that the second measurement still classes as the change's is accepted, with a reason that names the fix that did not remove it. There is no second round of fixes and no third measurement, and after the last measurement the run changes no file but the log and the register.
+    - The second measurement is a second call of the helper and not a call of the run, by decision 36. Its cost is one more helper in a run that fixed something. The helper of the playground's probe cost 23.5 AI credits on `claude-opus-5.5` for one call of the tool and a note; a helper without a `model` argument has not run.
+    - Not taken: one measurement only. The log would hold a result that the fix has outdated, and nothing would show that a fix brought a function under the threshold of the tool.
+42. **The log names the result and every finding, under two fixed names.** `### Quality result` holds the last measurement: per file its path and the answer of the tool verbatim, copied from the quality file, as `gate` holds the verdict line. `### Quality findings` holds one entry per finding with what the run did, as `fixed`, `accepted` or `registered`. Both stand between `### Review findings` and `### Files Modified`, and the phase Quality writes them: before that phase a log holds neither heading, not as a placeholder either (decision 35). The playground's closing run reads both by their names.
+43. **Three more stops, and each takes the blocked path:** a quality tool that cannot be called, a measurement that leaves no quality file, and a verification that is not green after the repair of a fix. A quality helper that cannot be started is a stop of the caller, as a reviewer that cannot be started is. The playground starts strict (its decision of 2026-12-11): no commit looks measured that was not.
+
 Not to reopen: a permanent branch for the variant, a mode switch inside each interactive skill, full hand-maintained copies, a canon check instead of the generator, a local check script for drift next to the CI step.
 
 ## Layout
@@ -93,11 +121,15 @@ unattended/
 ├── plan-run.tmpl.md       hand-written: procedure of a plan run + include directives
 ├── task-run.tmpl.md       hand-written: procedure of a task run + include directives
 ├── task-review.tmpl.md    hand-written: procedure of a review + include directives
+├── task-quality.tmpl.md   hand-written: procedure of a measurement + include directives
 ├── findings-file.md       hand-written: the format of a findings file, included by
 │                          task-run and task-review; no template, so nothing is rendered from it
+├── quality-file.md        hand-written: the format of a quality file, included by
+│                          task-run and task-quality; no template either
 ├── plan-run/SKILL.md      generated, committed
 ├── task-run/SKILL.md      generated, committed
-└── task-review/SKILL.md   generated, committed
+├── task-review/SKILL.md   generated, committed
+└── task-quality/SKILL.md  generated, committed
 tools/
 └── build-unattended.py    writes the generated files; --check compares
 tests/
@@ -106,7 +138,7 @@ tests/
 
 ## Generator
 
-`tools/build-unattended.py` renders every `unattended/<name>.tmpl.md` to `unattended/<name>/SKILL.md`. A third template needs no change to the generator, and a file under `unattended/` without the suffix `.tmpl.md` is a source that templates include.
+`tools/build-unattended.py` renders every `unattended/<name>.tmpl.md` to `unattended/<name>/SKILL.md`. A further template needs no change to the generator, and a file under `unattended/` without the suffix `.tmpl.md` is a source that templates include.
 
 **Template.** A template is the complete skill file, front matter included (`name`, `description`), with include directives. A directive stands alone on its line and has one of two forms:
 
@@ -147,7 +179,7 @@ Purpose: the interactive skills are edited for interactive needs, also as instal
 
 ## Changes to the interactive skills
 
-`commit` stays unchanged. In `plan` only the wordings below change, and it gains the marker line of decision 12. `start-task` and `wrap-up` are restructured (decision 19): text moves into the shared block, the wordings below change, each gains the marker line, and no other sentence changes or is lost. Each change keeps the interactive behavior, with three exceptions: a new log of `/wrap-up` lists its sections in a new order, a hotspot of `/review` carries two ratings (decision 32), and the briefing of `/start-task` has a third case of a runtime model (decision 33). Where a question would otherwise be lost, it moves into a part that is not shared.
+`commit` and `cs` stay unchanged (decision 37). In `plan` only the wordings below change, and it gains the marker line of decision 12. `start-task` and `wrap-up` are restructured (decision 19): text moves into the shared block, the wordings below change, each gains the marker line, and no other sentence changes or is lost. Each change keeps the interactive behavior, with three exceptions: a new log of `/wrap-up` lists its sections in a new order, a hotspot of `/review` carries two ratings (decision 32), and the briefing of `/start-task` has a third case of a runtime model (decision 33). Where a question would otherwise be lost, it moves into a part that is not shared.
 
 `skills/plan/SKILL.md`:
 
@@ -214,7 +246,7 @@ Names of slash commands inside a shared block (`/start-task`, `/wrap-up`, `/comm
 
 ## Rules of every run
 
-The templates of `plan-run` and `task-run` state these rules by hand, before any included section. `task-review` is followed by a helper inside a run and states the rules that fit a helper (see "`task-review`"):
+The templates of `plan-run` and `task-run` state these rules by hand, before any included section. `task-review` and `task-quality` are followed by a helper inside a run, and each states the rules that fit its helper (see "`task-review`" and "`task-quality`"):
 
 - **Nobody answers.** A run shows no question and no approval wait.
 - **Decide and record.** Where an included section offers a choice, gives a recommendation or expects an acceptance, the run takes the option it would recommend and records it as an own decision.
@@ -251,6 +283,9 @@ How each wait point of the interactive skills maps:
 | `review`: pick the review scope from the git state, or take a range (52–82) | The prompt names the change |
 | `review`: the brief is shown in the session | The findings file; the answer of the reviewer is not read |
 | `review`: the user decides what happens to a hotspot | The run sorts every finding by the table of the phase Review |
+| `cs`: the CLI is not ready → stop and tell the user (66–79) | The helper calls a tool of the run and no CLI. A tool that cannot be called closes the quality file with `tool: failed`, and the run stops |
+| `cs`: the agent of the session triages a finding of its current work: fix, accept or defer (176–193) | The run fixes a finding the change made, or accepts it with a concrete reason. Nothing is deferred |
+| `cs`: the two buckets are printed in the session (230–250) | The quality file; the answer of the helper is not read |
 
 ## `plan-run`
 
@@ -293,13 +328,13 @@ How each wait point of the interactive skills maps:
 
 ## `task-run`
 
-**Inputs from the prompt:** the task number; the path of the findings file, which the caller names outside the working tree; optionally the link of the run and, between the phases Implement and Log, the verdict line of the caller's gate. A missing optional input is written as `none`.
+**Inputs from the prompt:** the task number; the path of the findings file, which the caller names outside the working tree; optionally the link of the run and, between the phases Implement and Log, the verdict line of the caller's gate; optionally the quality skill of the repository, by its name and by the path of its file, and with it the path of the quality file and a scratch directory for the quality helper, both outside the working tree. A missing optional input is written as `none`.
 
-**Phases.** The names are fixed so that a caller can refer to them; the caller may place steps of its own between two phases. One phase at a time: a phase is finished, and the results of its calls are read, before the first call of the next, and a step of the caller between two phases is such a boundary as well. So is a step of the caller inside the phase Review: the start of the reviewer, and the gate after a round.
+**Phases.** The names are fixed so that a caller can refer to them; the caller may place steps of its own between two phases. One phase at a time: a phase is finished, and the results of its calls are read, before the first call of the next, and a step of the caller between two phases is such a boundary as well. So is a step of the caller inside the phase Review: the start of the reviewer, and the gate after a round. The phase Quality has the same two: the start of the quality helper, and the gate after the fixes.
 
 1. **Brief.** Resolve the roots. Stop when the plan or the task block is missing, when the prompt names no task number, or when the task is closed: its log is tracked (decision 13). An untracked log of this task is the leftover of an unfinished run and is removed. Then follow the section `Prepare the task` of the shared block: load the preamble and the task block, read the log of the predecessor, check the history and prepare the implementation. Where the task block names an earlier task, in `Depends on` or in an instruction, the run reads the log of that task as well: a plan for runs refers to what an earlier task created by task, not by place, and that task need not be the predecessor. The task block is the coarse direction (decision 15), so the run locates the code itself before it briefs. Write the log file with the front matter fields `stage`, `task` and `run`, the section `Briefing` and the own decisions taken so far. It ends there: no later section, and neither `gate` nor `outcome`, not as placeholders either. The phase closes with `git status --short`, which lists the log and no other file of the task. No code changes before the briefing is written; afterwards the briefing is never rewritten.
 2. **Implement.** Make the smallest change that fulfils the task block, with a test where the task changes behavior (decision 24). Where the caller has a gate, that gate is the verification of the run (decision 21); without one the run executes the task-local verification itself. A failing verification is unfinished work. A run does not run `casefile check` (decision 20).
-3. **Log.** Complete the log: further own decisions, `Result`, and the shared sections. Complete the front matter. The file of this phase holds no heading `### Review findings`, not as a placeholder either (decision 35).
+3. **Log.** Complete the log: further own decisions, `Result`, and the shared sections. Complete the front matter. The file of this phase holds none of the headings `### Review findings`, `### Quality result` and `### Quality findings`, not as placeholders either (decisions 35 and 42).
 4. **Review.** A reviewer reads the change before it is committed, and the run fixes what the table below says (decisions 25 to 31). The steps, in this order:
    - Bring `Files Modified` in line with `git status --short`, by the rule of the phase Commit, so that the log names every file of the change before a reviewer reads it.
    - Remove a file that already lies at the path of the findings file. Then the caller starts the reviewer. The prompt to it holds four things, and nothing of what the run thinks of its change: the skill `task-review`, by its name and by the path of its file; the change, in the words of decision 28; the path of the log; the path of the findings file.
@@ -307,7 +342,13 @@ How each wait point of the interactive skills maps:
    - Sort every finding by the table below.
    - Make the rounds of corrections.
    - Bring the log in line with the change as it now stands.
-5. **Commit.** One commit of the log and the files it lists.
+5. **Quality.** The quality tool of the repository measures the change once the corrections of the review have settled, and the run fixes or accepts what the change made (decisions 36 to 43). A run whose caller names no quality skill writes the section `Quality result` with the one line `none: the caller names no quality skill`, and the phase ends there. The steps of every other run, in this order:
+   - Remove a file that already lies at the path of the quality file. Then the caller starts the quality helper. The prompt to it holds four things, and nothing of what the run thinks of its change: the quality skill, by its name and by the path of its file; the files to measure; the scratch directory; the path of the quality file. The files are those that `Files Modified` lists as `new` or `modified`, without the task log and the improvements register. `git show HEAD:<path>` prints the base of a modified file, and a new file has none.
+   - Read the quality file. The answer of the helper is not read. A file that ends with `tool: failed` stops the run, and so does a path without a file or a file without one of its two last lines.
+   - Decide every finding by its class, as the table below says.
+   - Make the fixes, have the verification run, and have the helper measure again.
+   - Write the entries of the register and bring the log in line.
+6. **Commit.** One commit of the log and the files it lists.
 
 **Sorting the findings.** The run sorts every finding by the first row that fits:
 
@@ -328,14 +369,34 @@ The four values are those of the findings file, and the run does not rate again.
 - A verification that is not green after the second round stops the run. A caller may stop it earlier: the playground counts the verdicts that are not green through the whole run and stops at the second.
 - The reviewer is called once, before the first round (decision 30).
 
-**The log after the review.** The phase ends with the log brought in line (decision 31): the section `Review findings`; `Result`, `Files Modified`, `Test Evidence` and `Acceptance Coverage` where a fix changed what they say; `gate` and `Test Evidence` with the last verdict line. `Briefing` is not rewritten, and `Own decisions` gets a further entry where a fix took a choice. After the last verification the run changes no file but the log.
+**The log after the review.** The phase ends with the log brought in line (decision 31): the section `Review findings`; `Result`, `Files Modified`, `Test Evidence` and `Acceptance Coverage` where a fix changed what they say; `gate` and `Test Evidence` with the last verdict line. `Briefing` is not rewritten, and `Own decisions` gets a further entry where a fix took a choice. After the last verification of this phase the run changes no file but the log.
 
-**What stops a run.** A missing plan, task block or task number; a closed task; several logs of the task; a requirement the task block lacks and only the spec or another task holds; a task block that contradicts the code; a task that grows past about ten files or needs more than one diagram for its runtime model; a third deviation from the instructions or the acceptance of the block before the first code change; no concrete proof of success; a criterion left `skipped` without a deliberate scope decision; a review that leaves no findings file; a verification that is not green after the second round of corrections; and a stop of the caller between two phases, such as a gate that is not green twice or a reviewer that cannot be started. Incomplete Key Locations and a quick functional check that needs a person are no stops.
+**The quality findings.** The run decides every finding of the quality file by its class:
+
+| Class | The run |
+|---|---|
+| `introduced` or `worsened` | fixes it, or accepts it with a concrete reason |
+| `existed` | adds it to the improvements register and leaves its code untouched |
+
+The classes are those of the quality file, and the run does not class again. A class outside its set counts as `introduced`, so that the run looks at the finding. A fix is the default. It changes structure and no behavior: it moves or splits code inside the files of the change, the tests stay as they are, and no interface that other files use changes. A `worsened` finding needs no more than its value at the base. The run accepts a finding where the smallest fix would need more than that or would deviate from the plan block. The reason says which of the two holds and what the fix would take; "out of scope" alone is no reason.
+
+**Fixes and the second measurement.** A run makes one round of fixes and at most two measurements (decision 41).
+
+- Without a finding to fix there is no verification and no second measurement: the first measurement is the last.
+- After the fixes the verification runs: the caller's gate or, without one, the task-local verification. Where it is not green, the run repairs the fix that broke it or takes that fix back, and the verification runs once more. A verification that is still not green stops the run. A caller may stop it earlier, as in the phase Review.
+- Then the run removes the quality file, and the caller starts the quality helper again, by the same prompt. A finding that this second measurement still classes as `introduced` or `worsened` is accepted, with a reason that names the fix that did not remove it. A `worsened` finding that was fixed stands there as `existed`: its entry stays `fixed`, and it gets a line in the register.
+- There is no second round of fixes and no third measurement. After the last measurement the run changes no file but the log and the register.
+
+**The improvements register.** The file `<doc-root>/improvements.md`, with the doc root that `casefile root -v` reports. An `existed` finding gets one line in the entry format of the register: the file, the function, the category and what the tool reported, then `from task <N>, scope <scope> · source: <the quality skill>`. An entry that the register already holds for the same file, function and category is not added again. A missing register is created with its heading. With a new entry the register is a file of the task: `Files Modified` lists it, and the commit holds it.
+
+**The log after the quality check.** The phase ends with the log brought in line: the sections `Quality result` and `Quality findings`; `Result`, `Files Modified` and `Test Evidence` where a fix or the register changed what they say; `gate` and `Test Evidence` with the last verdict line. `Briefing` is not rewritten, and `Own decisions` gets a further entry where a fix took a choice.
+
+**What stops a run.** A missing plan, task block or task number; a closed task; several logs of the task; a requirement the task block lacks and only the spec or another task holds; a task block that contradicts the code; a task that grows past about ten files or needs more than one diagram for its runtime model; a third deviation from the instructions or the acceptance of the block before the first code change; no concrete proof of success; a criterion left `skipped` without a deliberate scope decision; a review that leaves no findings file; a verification that is not green after the second round of corrections; a quality tool that cannot be called; a measurement that leaves no quality file; a verification that is not green after the repair of a fix of the phase Quality; and a stop of the caller between two phases or at one of its steps inside a phase, such as a gate that is not green twice, or a reviewer or a quality helper that cannot be started. Incomplete Key Locations and a quick functional check that needs a person are no stops.
 
 **Blocked path.** On a stop the run commits nothing, stages nothing and leaves `plan.md` untouched. It writes the blocked report once: the report goes in full to the channel the caller names for it, and it is the final message of a run whose caller names none (decision 24). It has three parts:
 
 - The reason, in one sentence.
-- The evidence, by the kind of stop. For a stop that comes from plan and code: "plan block says → code shows" with paths. For a stop of the caller: the caller's lines verbatim, such as each verdict line that was not green, and what the run changed between them. For a stop of the first checks of the phase Brief: the path or the output that shows it. For a review without a findings file: the path, and the answer of the reviewer verbatim.
+- The evidence, by the kind of stop. For a stop that comes from plan and code: "plan block says → code shows" with paths. For a stop of the caller: the caller's lines verbatim, such as each verdict line that was not green, and what the run changed between them. For a stop of the first checks of the phase Brief: the path or the output that shows it. For a review without a findings file: the path, and the answer of the reviewer verbatim. For a quality tool that cannot be called: the path of the quality file, and its section on the failed call verbatim. For a measurement without a quality file: the path, and the answer of the helper verbatim.
 - The proposal. Where a changed plan lets the task finish: the plan change as task blocks in the plan's own format. Each block is complete and stands by itself: every part of a task entry, in the layout of the plan, without a reference to the block it replaces and with no choice left open. The blocks stand in one fenced code block. Otherwise one sentence on what stands in the way.
 
 When the log file already exists, the run sets `outcome: blocked`, writes the last verdict line into `gate` when the caller gave one, appends the report as `### Blocked` and leaves the file uncommitted. The report is text; the caller provides the channel for it. In the playground that is the agent's own comment, not the comment of the end job.
@@ -356,13 +417,15 @@ outcome: done                  # done | blocked
 ### Own decisions
 ### Result
 ### Review findings
+### Quality result
+### Quality findings
 ### Files Modified
 ### Test Evidence
 ### Acceptance Coverage
 ### Context for Next Task
 ```
 
-- **Front matter.** Five flat fields, one line each, valid YAML (decision 16). `gate` is written in double quotes, because a verdict line contains `: `. After a round of corrections it holds the verdict line of the last gate run. Briefing and result exist only in the log.
+- **Front matter.** Five flat fields, one line each, valid YAML (decision 16). `gate` is written in double quotes, because a verdict line contains `: `. After a round of corrections, and after the fixes of the phase Quality, it holds the verdict line of the last gate run. Briefing and result exist only in the log.
 - **Briefing.** The reading order of the interactive briefing without its last part: what changes and why, the runtime model when the task has one, how it fits together, the quick functional check; carried by one or two short code excerpts. The runtime model is one Mermaid diagram; a briefing without one holds one sentence that names the parts the change passes through and says that none of the three cases holds (decision 33). It ends with the line `Files planned: <n>`.
 - **Own decisions.** Numbered entries `D1`, `D2`, …; `none` when there is none. An entry is a choice between valid implementations that the task block left open and that a reviewer could reasonably have made differently, or a deviation from the task block ("plan said → done → why"). Naming and formatting do not count. Decisions taken before the first code change come first, and an entry written in the phase Brief is not rewritten: where the implementation took another way, a further entry says so. This section replaces "Decisions before starting" of the interactive briefing and `Key Decisions` and `Plan deviations` of the interactive log.
 - **Result.** The interactive result report: the outcome and the central mechanism with at least one excerpt of the code as built, deviations from the briefing with reasons, verification and open points in a few lines, the file count against the briefing, and the quick functional check as it was run. A check whose command the caller's gate runs counts as run by the gate. A check that needs a person or a browser is reported as not run, with the reason. When the built runtime model differs from the briefing's diagram, `Result` shows it as built.
@@ -375,9 +438,19 @@ outcome: done                  # done | blocked
   ```
 
   The state is one of `fixed`, `declined` and `open`. An entry holds the place and the claim of the finding and its four ratings, so that a reader can check the sorting against the table; then what the fix changed, or the reason. `none` when the findings file holds no finding. The findings file is lost with the workspace, so this section is the lasting place of the findings.
+- **Quality result.** Written by the phase Quality, after `Review findings`; before that phase the log holds no such heading (decision 42). One fenced block with the lines of the section `## Results` of the last quality file, copied as they stand: per file its path and the answer of the tool, or `not measured` with the reason. A run without a quality skill writes the line `none: the caller names no quality skill` in place of the block.
+- **Quality findings.** Written with it. One entry per finding, with its ID; `none` when no measurement held a finding:
+
+  ```
+  - **Q1** (fixed) — `src/app/issue.ts:24-44` — Deep, Nested Complexity in `matchIssues`: Nesting depth = 5 conditionals, introduced. Fix: the inner loop is the new function `matchesTerm`; the second measurement holds no finding of the file.
+  - **Q2** (accepted) — `src/app/board.ts:80-171` — Large Method in `render`: LoC = 92, before LoC = 75, worsened. Reason: the smallest fix splits a function that three other files call, which changes an interface they use.
+  - **Q3** (registered) — `src/app/board.ts:12-60` — Complex Method in `resolveIds`: cc = 16, existed. Register: added.
+  ```
+
+  The state is one of `fixed`, `accepted` and `registered`. An entry holds the place, what the tool reported and the class, then the fix, the reason, or what happened in the register: `added` or `already there`. The entries are the findings of the first measurement, in its order and with its IDs; a finding that only the second measurement holds follows them with the next number. A run without a quality skill writes no section `Quality findings`. The quality file is lost with the workspace, so the two sections are the lasting place of a measurement.
 - **Shared sections.** `Files Modified`, `Test Evidence`, `Acceptance Coverage` and `Context for Next Task` as the interactive log defines them.
 - **Not part of this log:** `Status` as prose, a separate `Runtime model` section, `Files Read`, `Review Focus`, `Open Issues` with its promotion rule, `Git State`, `Sessions`, session markers, merge rules. A later run reads the runtime model of this log from `Result` where it holds a diagram, otherwise from `Briefing` (decision 34).
-- **Size.** Orientation: at most 6 KB. The interactive logs of the playground have 12 to 48 KB; the logs of its first chain of task runs have 2.3 to 3.0 KB, for tasks of three to eight files.
+- **Size.** Orientation: at most 6 KB, without the section `Quality result`: an answer of the tool with one finding has about 1 KB. The interactive logs of the playground have 12 to 48 KB; the logs of its first chain of task runs have 2.3 to 3.0 KB, for tasks of three to eight files.
 
 **Commit.**
 
@@ -386,7 +459,7 @@ outcome: done                  # done | blocked
 - Subject `task-<N>: <title>`, at most 72 characters. A body only when `Acceptance Coverage` holds an entry other than `passed`, as `Covers`, `Partial` and `Defers` lines.
 - No push and no amend. The final message names the commit and the log.
 
-**Template content.** By hand: front matter, the rules of every run, the phases with their stops, the table for sorting and the rounds, the blocked path, the log profile, the commit rules. Included: `tools/work-scope.canon.md`, the shared block of `start-task`, the shared block of `wrap-up` and `unattended/findings-file.md`, one directive each.
+**Template content.** By hand: front matter, the rules of every run, the phases with their stops, the table for sorting and the rounds, the table of the quality findings with the fixes and the second measurement, the register, the blocked path, the log profile, the commit rules. Included: `tools/work-scope.canon.md`, the shared block of `start-task`, the shared block of `wrap-up`, `unattended/findings-file.md` and `unattended/quality-file.md`, one directive each.
 
 ## `task-review`
 
@@ -442,6 +515,86 @@ findings: 1
 - The format names no task: `inside` refers to the change under review.
 
 **Template content.** By hand: front matter, the inputs, the rules of a review, the procedure, how a hotspot and a blind spot become findings. Included: the shared block of `review` and `unattended/findings-file.md`, one directive each.
+
+## `task-quality`
+
+The skill of a quality helper: a helper with a fresh context that has the quality tool of the repository measure the files of a change and writes the quality file. It is the run version of `/cs` (decision 37). A run starts a quality helper in its phase Quality, once or twice; how it is started is the caller's.
+
+**Inputs from the prompt:** the files to measure, with the way to print the base of a modified one; a scratch directory outside the working tree; the path of the quality file. The prompt holds nothing else.
+
+**The tool.** The skill calls one tool, `code-health`. The repository defines it for its runs, and the tool holds the credential:
+
+- Its input is `path`: one file, relative to the root of the repository or absolute. The tool reads a file of the working tree and a file of the scratch directory.
+- Its answer is the JSON of `cs review --output-format json` for that file: a `score`, and under `review` one entry per category with its `functions`, each with a `title`, the `details` and its lines.
+
+  ```json
+  {"score": 9.09,
+   "review": [{"category": "Deep, Nested Complexity",
+               "functions": [{"title": "matchIssues", "details": "Nesting depth = 7 conditionals",
+                              "start-line": 24, "end-line": 44}],
+               "description": "…"}]}
+  ```
+
+  A file without a finding answers `{"score":10.0,"review":[]}`.
+- It takes the language of a file from its name, so a copy of a file keeps the name.
+- A call that fails answers with an error text in place of the JSON.
+- A harness may show the tool under a longer name, hold it back until it is searched for, and wrap the answer. Under gh-aw a helper finds `mcpscripts-code_health` through its tool search by `code_health`, and the JSON is the string `stdout` of the answer.
+
+A repository whose tool has another name or other inputs changes the definition of its tool, not the skill. A repository with another quality tool brings a skill of its own, which writes the same quality file.
+
+**Rules of a measurement.**
+
+- **Nobody answers.** The helper shows no question.
+- **Nothing in the repository changes.** No fix, no note in a log, nothing staged, no commit. The helper writes the quality file and the base copies in the scratch directory, and nothing else.
+- **The tool is called as a tool.** No `cs` in a shell and no command that needs a credential. A helper that does not find the tool measures in no other way.
+- **Measure and class, do not judge.** No pass or fail, no threshold of its own and no advice on a fix. What happens to a finding is the run's.
+- **The file is the result.** The run does not read the answer of the helper. A measurement without a finding writes the file as well, and so does one whose tool could not be called.
+- **Inputs come from the prompt.** The skill reads no skill arguments, resolves no roots and invokes no skill.
+
+**Procedure.**
+
+1. **Find the tool:** by its name, then through the tool search of the harness. Without it the tool cannot be called.
+2. **Pick the files.** A file of source code is measured. Any other file of the prompt is listed as `not measured`, with the reason: a document, configuration, data, a lockfile, generated output.
+3. **Measure each file** as the change left it, one call per file.
+4. **Measure the base** of every modified file whose answer holds a finding: write it with `git show HEAD:<path>` to `<scratch directory>/base/<path>`, and call the tool with that path. A new file has no base, and a file without a finding needs none.
+5. **Class every finding** by the rules of the quality file. Two findings are the same one where their category and their function agree; where several agree, they pair in the order of their lines. One is worse than its base where the number in its `details` is larger, and also where the two texts differ and no number compares.
+6. **Write the quality file.**
+
+**A call that fails.** An answer that says the tool refuses the path is a mistake of the call: the helper corrects the path. Any other call that fails is repeated once. Where it fails again, the tool cannot be called: the helper writes the quality file with the path of the call and the answer verbatim, closes it with `tool: failed` and ends.
+
+**The quality file,** `unattended/quality-file.md`, included by `task-quality` and `task-run`:
+
+````
+# Quality
+
+## Results
+
+```
+src/app/issue.ts: {"score":9.09,"review":[{"category":"Deep, Nested Complexity","functions":[…],"description":"…"}]}
+src/app/issue.spec.ts: {"score":10.0,"review":[]}
+docs/notes.md: not measured, no source code
+```
+
+## Q1: Deep, Nested Complexity in `matchIssues`
+
+- where: src/app/issue.ts:24-44
+- now: Nesting depth = 7 conditionals
+- before: none
+- class: introduced | worsened | existed
+
+findings: 1
+````
+
+- The file starts with the line `# Quality` and ends with the line `findings: <n>`, the number of its findings, or with the line `tool: failed`. A file without one of these last lines is no quality file.
+- `## Results` holds one line per file the prompt names, in its order: the path, then the answer of the tool for the file as the change left it, as it came and without its line breaks. A file that was not measured has `not measured` and the reason in place of the answer.
+- One section per finding, with the IDs `Q1`, `Q2`, … in the order of the results. Its title is the category and the function; a finding without a function is one of the file as a whole.
+- `where` is the path with the lines of the function in the file as the change left it. `now` is what the tool reports there, and `before` what it reports at the base, or `none`.
+- `class` is one word of its set. `introduced`: the base holds no such finding, or the file is new. `worsened`: the base holds it with a better value. `existed`: the base holds it with the same value or a worse one.
+- A measurement without a finding writes `## Results` and `findings: 0`.
+- Where the tool could not be called, the file holds a section `## Failed call` with the path of the call and the answer of the tool verbatim, and it ends with `tool: failed`.
+- The format names no tool: another quality skill writes the same file for another tool.
+
+**Template content.** By hand: front matter, the inputs, the tool, the rules of a measurement, the procedure, a call that fails. Included: `unattended/quality-file.md`, one directive.
 
 ## Inventory
 
@@ -529,7 +682,22 @@ findings: 1
 | 201–225 | Hotspots, Blind Spots | include (shared block) |
 | 227–333 | Full and coverage mode output | drop |
 
-Expected sizes: `plan-run` about 14 KB (`plan` has 14.8 KB), `task-run` about 19 KB (the three interactive skills together have 55 KB). Measured at `bcd71a1`: `plan-run` 18.2 KB, `task-run` 29.2 KB. Expected after stage 3a: `task-run` about 34 KB, `task-review` about 6 KB (`review` has 13.9 KB).
+`skills/cs/SKILL.md` (266 lines). Nothing is included (decision 37); the rows say where a run states each part by hand:
+
+| Lines | Part | Use |
+|---|---|---|
+| 1–34 | Front matter, intro, the two buckets | rewrite (`task-quality`) |
+| 36–64 | Work scope | drop (a helper resolves no roots; the run holds the doc root) |
+| 66–89 | Prerequisite, CLI invocation | drop (the tool holds the credential); the CLI that is not ready becomes the tool that cannot be called |
+| 91–114 | Step 1, the change scope | rewrite (the prompt names the files) |
+| 116–148 | Step 2, `cs review` per file and `cs delta` | rewrite (the tool per file, and the base as a second measurement) |
+| 150–174 | Step 3, sorting by line overlap | rewrite (the classes of the quality file) |
+| 176–193 | Step 4, triage | rewrite, in `task-run` (the table of the quality findings) |
+| 195–228 | Step 5, the debt register | rewrite, in `task-run` (the improvements register) |
+| 230–250 | Output | rewrite (the quality file) |
+| 252–266 | Notes | rewrite, in `task-run` (the place of the phase, the kind of a fix) |
+
+Expected sizes: `plan-run` about 14 KB (`plan` has 14.8 KB), `task-run` about 19 KB (the three interactive skills together have 55 KB). Measured at `bcd71a1`: `plan-run` 18.2 KB, `task-run` 29.2 KB. Expected after stage 3a: `task-run` about 34 KB, `task-review` about 6 KB (`review` has 13.9 KB). Measured at `f510ed0`: `task-run` 38.8 KB, `task-review` 6.1 KB. Expected after stage 3b: `task-run` about 46 KB, `task-quality` about 6 KB (`cs` has 11.2 KB).
 
 ## What a consumer relies on
 
@@ -539,9 +707,11 @@ Seen in the playground's runs; the README states it for other consumers.
 - **One commit for everything.** The CLI is the single file `casefile` of the same commit, and all kit skills of one workflow name that commit.
 - **The body of the skill only.** Installers rewrite the front matter, so no skill relies on its own front matter lines; the generated notice stands in the body.
 - **Readable and reachable.** The repository is readable without credentials, and a pinned commit stays reachable from a branch (decision 17).
-- **Fixed names.** The phases Brief, Implement, Log, Review and Commit. In a task log: the front matter field `gate` with the verdict line, the sections `### Own decisions` and `### Review findings`, and in the latter the states `fixed`, `declined` and `open`. A later reader finds them by these names, such as a run that writes the description of a pull request from the logs.
+- **Fixed names.** The phases Brief, Implement, Log, Review, Quality and Commit. In a task log: the front matter field `gate` with the verdict line, the sections `### Own decisions` and `### Review findings`, and in the latter the states `fixed`, `declined` and `open`; the sections `### Quality result` and `### Quality findings`, and in the latter the states `fixed`, `accepted` and `registered`. A later reader finds them by these names, such as a run that writes the description of a pull request from the logs.
 - **The findings file.** Its format is the contract with a reviewer: a caller may start any reviewer that writes this file. The caller names its path, outside the working tree, and keeps nothing of it: what should last stands in the task log.
-- **Skills that name each other.** `task-run` names `task-review`, so a workflow takes both at one commit and installs both.
+- **The quality file.** Its format is the contract with a quality helper: a caller may name any quality skill that writes this file. The caller names its path and a scratch directory for the helper, both outside the working tree at a place its quality tool can read, and keeps nothing of them.
+- **The tool of `task-quality`.** The skill calls a tool `code-health` with the input `path` and expects the JSON of `cs review` for that file. The repository defines the tool for its runs, installs what it needs and holds its credential; no kit skill sees a token.
+- **Skills that name each other.** `task-run` names `task-review`, so a workflow takes both at one commit and installs both. It names no quality skill: a workflow that wants the kit's lists `task-quality` at the same commit, and its caller names it to the run.
 
 ## Stages and checkpoint
 
@@ -566,11 +736,20 @@ The third test ran on 2026-12-11 on the pin `bcd71a1`: a gate that was not green
    | Step in the kit | Test in the playground |
    |---|---|
    | 3a: `task-run` follows what the third test showed; the reviewer skill `task-review`; the phase Review in `task-run` | Task 18 there: a chain of task runs on a planned issue with a review per task, one of them on a task whose plain implementation has a reachable defect |
-   | 3b: the quality check | Planned after the record of that test and the log of the playground's Task 21 |
+   | 3b: the quality skill `task-quality`; the phase Quality in `task-run` | Task 22.2 there: a chain of task runs on a planned issue with a quality check per task, one of them on a task whose plain implementation grows a method that is already long |
 
 The fourth test ran on 2026-12-13 on the pin `c852292`: a new planned issue with one plan run and four task runs. Its record is `docs/work/master/task-log/task-18-review-per-task.md` in `jira-clone-angular`, "What the runs show, for the kit". Two task runs ended with a commit whose log holds `### Review findings`, each after a review by a helper on another model than the run. One run stopped at a reviewer that could not be started and one at its second verdict that was not green, both without a commit. Both reviews wrote `findings: 0`: no run sorted a finding or made a round of corrections. Decision 35 is the result, and Task 6.1 of the plan carries it.
 
 Task 7 of the plan gives the briefing its third case of a runtime model and lets a run read the model of an earlier run (decisions 33 and 34). It has a trial in the kit and no test point of its own: the next chain of task runs in the playground shows it on real tasks.
+
+Stage 3b was planned on 2026-12-14 (decisions 36 to 43), after the record of the fourth test and the logs of the playground's Tasks 21 and 22.1. Its test is the fifth test point. The pin of that test also brings Tasks 6.1 and 7 into the playground. What the kit reads in its record:
+
+- The prompt to a quality helper as each run sent it, the model and the cost of the helper, and how it found the tool.
+- Each quality file as written: whether the lines of `## Results` are the answers of the tool, and for a file with a finding both measurements and the class. The task that grows a long method shows `worsened`; a finding the tool reports for a whole file shows what such an answer looks like.
+- What a run did with each finding: the fix and the gate after it, whether a second measurement followed and stands in the log, the reason of an accepted finding, the register entry in the commit.
+- Whether a log held `### Quality result` or `### Quality findings` before the phase Quality.
+- A call of the tool that fails, word for word, and how a run with a tool that cannot be called ended.
+- Minutes, AI credits and turns of a task run with a review and a quality check, next to the limits of a run.
 
 `main` is fast-forwarded to the pushed branch after the third test and after each later test point (decisions 17 and 23). The work stays on the branch.
 
@@ -581,11 +760,15 @@ Task 7 of the plan gives the briefing its third case of a runtime model and lets
 - The generated skills contain no step that waits or addresses a person for an answer.
 - A plan written by `plan-run` carries the run's flexibility clause and not the interactive one.
 - The format of the findings file reads word for word the same in `task-review`, which writes it, and in `task-run`, which reads it.
+- The format of the quality file reads word for word the same in `task-quality`, which writes it, and in `task-run`, which reads it. `task-run` names no quality tool, no vendor and no quality skill.
 
 ## Not part of this work
 
 - The playground's stage skills, its gate, its handover through safe outputs and its end job; how a reviewer is started, its model, and the place of the findings file.
-- The quality check of a task run (stage 3b), a review run per pull request, thresholds for findings per repository, a channel for a finding that needs a person.
+- How a quality helper is started and its model; the definition of the quality tool, its credential and the install of its program; the place of the quality file and of the scratch directory.
+- A quality skill for a tool with another answer than that of `cs review`, and a threshold of the kit for a quality finding: the tool decides what it reports.
+- A change of the interactive `/cs`: it keeps `cs delta`, its two buckets and its register `tech-debt-backlog.md`.
+- A review run per pull request, thresholds for findings per repository, a channel for a finding that needs a person.
 - A switch that turns the review of a task run off. Every task run reviews (decision 25); a switch would be an input of `task-run`, and its log would say that no review ran.
 - `commit-split`, the fix lane, casefile mode.
 - Installing the unattended skills with `casefile skills install`.
@@ -603,6 +786,10 @@ Follow-ups outside the kit:
 - The playground checks after a task run, outside the agent, that a reviewer ran (decision 25): the session log of the run holds the events `subagent.started` and `subagent.completed`, and the log in the commit holds the section `### Review findings`. A run without them ends as blocked.
 - The playground checks, outside the agent, that the committed log lists what the findings file holds (decision 35): the number of entries under `### Review findings` equals the `findings: <n>` of the file. The file lies under `/tmp/gh-aw/agent/` and is in no artifact of a run, so the check needs it at a place the end job reads.
 
+- `jira-clone-angular/docs/work/master/plan.md`, Task 22.2: its block is checked against the commit of stage 3b. Its workflow lists `task-quality` under `skills:` and names it as a value of the run. Its stage skill gives `task-run` three more inputs, the quality skill by name and path, the path of the quality file and a scratch directory, both under `/tmp/gh-aw/agent/`; takes the content of the prompt to a quality helper from the phase Quality; starts the helper once per measurement, at most twice per run; runs its gate after the fixes with its count of verdicts; and stops the run when the helper cannot be started.
+- The playground checks, outside the agent, that a run with a quality skill was measured: the committed log holds `### Quality result` with one line per file that `Files Modified` lists as new or modified, and the number of entries under `### Quality findings` is at least the `findings: <n>` of the last quality file. The file lies under `/tmp/gh-aw/agent/`, as the findings file does.
+- `handoff-quality-check.md` in this clone is the handoff of the playground's Task 22.1. That session rewrites its section "Not run yet" after its live check; where the tool then differs from what "`task-quality`" says, this spec follows before Task 8 starts.
+
 ## Open points
 
 - **Wait-phrase scan.** Added in this spec; it was not part of the earlier agreement.
@@ -611,4 +798,6 @@ Follow-ups outside the kit:
 - **A task commit without its log.** A commit `task-<N>:` made by hand without the log leaves the task open for a run (decision 13). No run makes such a commit.
 - **Not tested at the third test point:** a run on a closed task; several untracked logs, and a leftover log of an unfinished run; a second verdict after a fix that the run believed in; a test and the second gate in one turn; a contradicting block without a criterion that depends on the missing part; a proposal put into `plan.md` by hand; a stop of `plan-run`; a task of more than about ten files; a task with a runtime model.
 - **The review after its first real runs.** Shown at the fourth test point: a reviewer on the uncommitted change of a run, started after the switch to the work branch, that loads `task-review` by its name; and the cost of a task run with a review, 65.5 and 112.3 AI credits in 8.2 and 12.0 minutes, next to the limits of a run in the playground, 300 credits and 20 minutes. Not seen in a real run: a finding of any kind, and with it the sorting by the table, a round of corrections and whether one call of the reviewer is enough (decision 30); a review that completes without a findings file.
+- **The quality check before its first real runs.** Nothing of it has run. Read and not seen: two measurements of one file with a real change between them, and with them the classes; a finding of a whole file in an answer of the tool, which has no function to pair by; a function the change renamed, which pairs with nothing and counts as `introduced`; several calls of the tool in a row, each with a license of its own; a call that fails, as a helper sees it; a quality helper without a `model` argument and its cost; a fix of a quality finding that the gate verifies and no reviewer reads.
+- **The size of `task-run`.** About 46 KB after stage 3b. Every task run reads it whole; whether the phase Quality should move into a file of its own shows when a run loses a rule of an earlier phase.
 - **The order of calls.** Wording did not keep the gate out of a turn that writes a file. The phase Review adds a gate run per round, so the check of a caller matters more (decision 24).
