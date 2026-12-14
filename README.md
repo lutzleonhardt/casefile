@@ -319,6 +319,7 @@ waiting. Those variants live in `unattended/`:
 | `plan-run` | Plan the spec from the prompt: writes `plan.md` and a creation log with the run's own decisions. Presents no draft and does not commit. |
 | `task-run` | Execute one task of the plan in five phases: Brief writes the briefing into the task log before the first code change, Implement makes the change, Log adds the result and the run's own decisions, Review has a reviewer read the change and fixes the findings that a fixed table sorts as to fix, Commit lands code and log as one commit `task-<N>:`. |
 | `task-review` | Review the uncommitted change of a task: a reviewer, a helper with a fresh context, reads the change and its log and writes a findings file, with a place, a claim, a trigger and four ratings per finding. It changes no file of the repository. |
+| `task-quality` | Measure the uncommitted change of a task: a quality helper, a helper with a fresh context, has the quality tool of the repository measure each source file of the change, classes every finding as `introduced`, `worsened` or `existed` by a second measurement of the file at its base, and writes a quality file. It changes no file of the repository. |
 
 A caller may place steps of its own between two phases of `task-run`,
 such as its gate between Implement and Log. Two steps inside the phase
@@ -374,6 +375,14 @@ read.
   - `task-run` names the skill `task-review`, so a workflow takes both
     at one commit. The caller names the path of the findings file and
     says how a reviewer is started.
+  - The quality file is the contract between a quality helper and a
+    run: the helper writes it to a path the caller names, outside the
+    working tree, and its last line is the number of its findings, or
+    `tool: failed` where the tool could not be called.
+  - `task-quality` calls one tool, `code-health`, with the input
+    `path`, one file. The repository defines the tool for its runs,
+    and the tool holds the credential. A repository with another
+    quality tool brings a skill of its own that writes the same file.
   - Fixed names, for a caller and for a later reader of a task log:
     the phases Brief, Implement, Log, Review and Commit; in a task log
     the field `gate`, the sections `### Own decisions` and

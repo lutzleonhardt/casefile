@@ -1,6 +1,6 @@
 # Unattended variant of the casefile skills
 
-Status: draft, 2026-12-10. Amended at the checkpoint on 2026-12-10, after the playground's first real plan runs: decisions 13 to 19 and every section they touch. Extended by stage 3 on 2026-12-12, the review of a task inside its run: decisions 23 to 32 and every section they touch. Extended by stage 3b on 2026-12-14, the quality check of a task inside its run: decisions 36 to 43 and every section they touch. Line numbers refer to `skills/` at `bb52e35`.
+Status: draft, 2026-12-10. Amended at the checkpoint on 2026-12-10, after the playground's first real plan runs: decisions 13 to 19 and every section they touch. Extended by stage 3 on 2026-12-12, the review of a task inside its run: decisions 23 to 32 and every section they touch. Extended by stage 3b on 2026-12-14, the quality check of a task inside its run: decisions 36 to 43 and every section they touch. Amended on 2026-12-14 after Task 8, from real answers of `cs review` and the trial of the quality skill: the section "`task-quality`", the measured size and one open point. Line numbers refer to `skills/` at `bb52e35`.
 
 ## Goal
 
@@ -525,7 +525,7 @@ The skill of a quality helper: a helper with a fresh context that has the qualit
 **The tool.** The skill calls one tool, `code-health`. The repository defines it for its runs, and the tool holds the credential:
 
 - Its input is `path`: one file, relative to the root of the repository or absolute. The tool reads a file of the working tree and a file of the scratch directory.
-- Its answer is the JSON of `cs review --output-format json` for that file: a `score`, and under `review` one entry per category with its `functions`, each with a `title`, the `details` and its lines.
+- Its answer is the JSON of `cs review --output-format json` for that file: a `score`, and under `review` one entry per category with its `functions`, each with a `title`, the `details` and its lines. Each function of a category is one finding.
 
   ```json
   {"score": 9.09,
@@ -536,6 +536,8 @@ The skill of a quality helper: a helper with a fresh context that has the qualit
   ```
 
   A file without a finding answers `{"score":10.0,"review":[]}`.
+- A `title` may end with a line, as in `parseFilter:9`: the function is the name before the colon, and the quality file names it without the line.
+- A category without `functions` is one finding of the file as a whole. The sentence of its `description` that holds a value of the file stands in for its `details`, such as "In this module, 83 % of all function arguments are string types."
 - It takes the language of a file from its name, so a copy of a file keeps the name.
 - A call that fails answers with an error text in place of the JSON.
 - A harness may show the tool under a longer name, hold it back until it is searched for, and wrap the answer. Under gh-aw a helper finds `mcpscripts-code_health` through its tool search by `code_health`, and the JSON is the string `stdout` of the answer.
@@ -560,7 +562,7 @@ A repository whose tool has another name or other inputs changes the definition 
 5. **Class every finding** by the rules of the quality file. Two findings are the same one where their category and their function agree; where several agree, they pair in the order of their lines. One is worse than its base where the number in its `details` is larger, and also where the two texts differ and no number compares.
 6. **Write the quality file.**
 
-**A call that fails.** An answer that says the tool refuses the path is a mistake of the call: the helper corrects the path. Any other call that fails is repeated once. Where it fails again, the tool cannot be called: the helper writes the quality file with the path of the call and the answer verbatim, closes it with `tool: failed` and ends.
+**A call that fails.** An answer that says the tool refuses the path is a mistake of the call: the helper corrects the path. An answer that says the type of the file is not supported is no failure: the file is listed as `not measured`, with that reason. Any other call that fails is repeated once, before any other call. Where it fails again, the tool cannot be called: the helper measures no further file, writes the quality file with the path of the call and the answer verbatim under `## Failed call`, closes it with `tool: failed` and ends.
 
 **The quality file,** `unattended/quality-file.md`, included by `task-quality` and `task-run`:
 
@@ -586,12 +588,28 @@ findings: 1
 ````
 
 - The file starts with the line `# Quality` and ends with the line `findings: <n>`, the number of its findings, or with the line `tool: failed`. A file without one of these last lines is no quality file.
-- `## Results` holds one line per file the prompt names, in its order: the path, then the answer of the tool for the file as the change left it, as it came and without its line breaks. A file that was not measured has `not measured` and the reason in place of the answer.
-- One section per finding, with the IDs `Q1`, `Q2`, … in the order of the results. Its title is the category and the function; a finding without a function is one of the file as a whole.
-- `where` is the path with the lines of the function in the file as the change left it. `now` is what the tool reports there, and `before` what it reports at the base, or `none`.
+- `## Results` holds one line per file the prompt names, in its order: the path, then the answer of the tool for the file as the change left it, as it came and without its line breaks. The example shortens an answer with `…`; a quality file holds it whole. A file that was not measured has `not measured` and the reason in place of the answer.
+- One section per finding, with the IDs `Q1`, `Q2`, … in the order of the results. Its title is the category and the function. A finding without a function is one of the file as a whole: its title is the category alone.
+- `where` is the path with the lines of the function in the file as the change left it, and the path alone for a finding of the file as a whole. `now` is what the tool reports there, and `before` what it reports at the base, or `none`.
 - `class` is one word of its set. `introduced`: the base holds no such finding, or the file is new. `worsened`: the base holds it with a better value. `existed`: the base holds it with the same value or a worse one.
 - A measurement without a finding writes `## Results` and `findings: 0`.
-- Where the tool could not be called, the file holds a section `## Failed call` with the path of the call and the answer of the tool verbatim, and it ends with `tool: failed`.
+- Where the tool could not be called, the file holds the section `## Failed call` and no other, and it ends with `tool: failed`:
+
+  ````
+  # Quality
+
+  ## Failed call
+
+  - path: src/app/issue.ts
+
+  ```
+  <the answer of the tool to that call, verbatim>
+  ```
+
+  tool: failed
+  ````
+
+  `path` is the input of the call that failed. Where no tool was found, one sentence says so in place of `path` and the block.
 - The format names no tool: another quality skill writes the same file for another tool.
 
 **Template content.** By hand: front matter, the inputs, the tool, the rules of a measurement, the procedure, a call that fails. Included: `unattended/quality-file.md`, one directive.
@@ -697,7 +715,7 @@ findings: 1
 | 230–250 | Output | rewrite (the quality file) |
 | 252–266 | Notes | rewrite, in `task-run` (the place of the phase, the kind of a fix) |
 
-Expected sizes: `plan-run` about 14 KB (`plan` has 14.8 KB), `task-run` about 19 KB (the three interactive skills together have 55 KB). Measured at `bcd71a1`: `plan-run` 18.2 KB, `task-run` 29.2 KB. Expected after stage 3a: `task-run` about 34 KB, `task-review` about 6 KB (`review` has 13.9 KB). Measured at `f510ed0`: `task-run` 38.8 KB, `task-review` 6.1 KB. Expected after stage 3b: `task-run` about 46 KB, `task-quality` about 6 KB (`cs` has 11.2 KB).
+Expected sizes: `plan-run` about 14 KB (`plan` has 14.8 KB), `task-run` about 19 KB (the three interactive skills together have 55 KB). Measured at `bcd71a1`: `plan-run` 18.2 KB, `task-run` 29.2 KB. Expected after stage 3a: `task-run` about 34 KB, `task-review` about 6 KB (`review` has 13.9 KB). Measured at `f510ed0`: `task-run` 38.8 KB, `task-review` 6.1 KB. Expected after stage 3b: `task-run` about 46 KB, `task-quality` about 6 KB (`cs` has 11.2 KB). Measured after Task 8: `task-quality` 7.9 KB.
 
 ## What a consumer relies on
 
@@ -798,6 +816,6 @@ Follow-ups outside the kit:
 - **A task commit without its log.** A commit `task-<N>:` made by hand without the log leaves the task open for a run (decision 13). No run makes such a commit.
 - **Not tested at the third test point:** a run on a closed task; several untracked logs, and a leftover log of an unfinished run; a second verdict after a fix that the run believed in; a test and the second gate in one turn; a contradicting block without a criterion that depends on the missing part; a proposal put into `plan.md` by hand; a stop of `plan-run`; a task of more than about ten files; a task with a runtime model.
 - **The review after its first real runs.** Shown at the fourth test point: a reviewer on the uncommitted change of a run, started after the switch to the work branch, that loads `task-review` by its name; and the cost of a task run with a review, 65.5 and 112.3 AI credits in 8.2 and 12.0 minutes, next to the limits of a run in the playground, 300 credits and 20 minutes. Not seen in a real run: a finding of any kind, and with it the sorting by the table, a round of corrections and whether one call of the reviewer is enough (decision 30); a review that completes without a findings file.
-- **The quality check before its first real runs.** Nothing of it has run. Read and not seen: two measurements of one file with a real change between them, and with them the classes; a finding of a whole file in an answer of the tool, which has no function to pair by; a function the change renamed, which pairs with nothing and counts as `introduced`; several calls of the tool in a row, each with a license of its own; a call that fails, as a helper sees it; a quality helper without a `model` argument and its cost; a fix of a quality finding that the gate verifies and no reviewer reads.
+- **The quality check before its first real runs.** No run has made it. Seen in the trial of Task 8, on answers recorded from `cs review` 1.0.39 and served by a stand-in for the tool: two measurements of one file with a real change between them, and with them the three classes; a finding of a whole file, which is a category without `functions` whose value stands in its `description`; a title that holds a line, as in `parseFilter:9`; a function the change renamed, which pairs with nothing and counts as `introduced`, and which every helper that met it noted as misleading; a document, which `cs` answers with an error. Not seen: a helper that finds a tool of a harness; several calls of the tool in a row, each with a license of its own; a call that fails, as a helper sees it under gh-aw; a quality helper without a `model` argument and its cost; a fix of a quality finding that the gate verifies and no reviewer reads.
 - **The size of `task-run`.** About 46 KB after stage 3b. Every task run reads it whole; whether the phase Quality should move into a file of its own shows when a run loses a rule of an earlier phase.
 - **The order of calls.** Wording did not keep the gate out of a turn that writes a file. The phase Review adds a gate run per round, so the check of a caller matters more (decision 24).
