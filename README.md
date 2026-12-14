@@ -317,14 +317,15 @@ waiting. Those variants live in `unattended/`:
 | Skill | Job |
 |---|---|
 | `plan-run` | Plan the spec from the prompt: writes `plan.md` and a creation log with the run's own decisions. Presents no draft and does not commit. |
-| `task-run` | Execute one task of the plan in five phases: Brief writes the briefing into the task log before the first code change, Implement makes the change, Log adds the result and the run's own decisions, Review has a reviewer read the change and fixes the findings that a fixed table sorts as to fix, Commit lands code and log as one commit `task-<N>:`. |
+| `task-run` | Execute one task of the plan in six phases: Brief writes the briefing into the task log before the first code change, Implement makes the change, Log adds the result and the run's own decisions, Review has a reviewer read the change and fixes the findings that a fixed table sorts as to fix, Quality has a quality helper measure the change and fixes or accepts what the change made, Commit lands code and log as one commit `task-<N>:`. |
 | `task-review` | Review the uncommitted change of a task: a reviewer, a helper with a fresh context, reads the change and its log and writes a findings file, with a place, a claim, a trigger and four ratings per finding. It changes no file of the repository. |
 | `task-quality` | Measure the uncommitted change of a task: a quality helper, a helper with a fresh context, has the quality tool of the repository measure each source file of the change, classes every finding as `introduced`, `worsened` or `existed` by a second measurement of the file at its base, and writes a quality file. It changes no file of the repository. |
 
 A caller may place steps of its own between two phases of `task-run`,
 such as its gate between Implement and Log. Two steps inside the phase
 Review are the caller's as well: the start of the reviewer, and the
-gate after a round of corrections.
+gate after a round of corrections. The phase Quality has the same two:
+the start of the quality helper, and the gate after the fixes.
 
 A task run that cannot finish its task stops, and `task-run` lists
 every stop in one place. A stopped run makes no commit and stages
@@ -338,7 +339,9 @@ block, which can be put into the plan as they stand. A stop after the
 briefing also leaves the task log untracked, with `outcome: blocked`
 and the report under `### Blocked`. A review that leaves no findings
 file is such a stop: no run commits a change whose review it cannot
-read.
+read. So is a quality tool that cannot be called: the quality file
+then ends with `tool: failed`, and no run commits a change that its
+caller wanted measured and that nothing measured.
 
 - **Generated.** Each skill is rendered from
   `unattended/<name>.tmpl.md`: the template states the procedure of a
@@ -383,11 +386,19 @@ read.
     `path`, one file. The repository defines the tool for its runs,
     and the tool holds the credential. A repository with another
     quality tool brings a skill of its own that writes the same file.
+  - `task-run` names no quality skill, no tool and no vendor, so a
+    workflow that wants the kit's lists `task-quality` at the same
+    commit. The caller names the quality skill, the path of the
+    quality file and a scratch directory, and says how a quality
+    helper is started. A caller that names none gets a run without a
+    measurement, whose log says so.
   - Fixed names, for a caller and for a later reader of a task log:
-    the phases Brief, Implement, Log, Review and Commit; in a task log
-    the field `gate`, the sections `### Own decisions` and
-    `### Review findings`, and the states `fixed`, `declined` and
-    `open` of a finding.
+    the phases Brief, Implement, Log, Review, Quality and Commit; in a
+    task log the field `gate`, the section `### Own decisions`, the
+    section `### Review findings` with the states `fixed`, `declined`
+    and `open` of a finding, and the sections `### Quality result` and
+    `### Quality findings` with the states `fixed`, `accepted` and
+    `registered`.
   - The repository stays readable without credentials, and a pinned
     commit stays reachable from a branch.
   - A task run does not run `casefile check`. A repository with checks

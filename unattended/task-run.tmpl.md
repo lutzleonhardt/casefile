@@ -1,16 +1,17 @@
 ---
 name: task-run
 description: Execute one task of a plan in a run without a human in the
-  session, from its briefing through implementation, log and review to
-  its commit. Briefing and result are written into the task log.
+  session, from its briefing through implementation, log, review and
+  quality check to its commit. Briefing and result are written into the
+  task log.
 ---
 # Execute a Task in a Run
 
 A run has no human in the session. This skill executes one task of the
 plan of the current branch scope, from its briefing through
-implementation, log and review to its commit. Nobody reads the
-terminal of a run, so the briefing and the result report stand in the
-task log.
+implementation, log, review and quality check to its commit. Nobody
+reads the terminal of a run, so the briefing and the result report
+stand in the task log.
 
 ## Inputs
 
@@ -24,6 +25,14 @@ All come from the prompt:
 - **The path of the findings file.** The caller names it, and it lies
   outside the working tree. It is no optional input: the reviewer of
   the phase Review writes that file, and the run reads it.
+- **The quality skill of the repository,** by its name and by the path
+  of its file. A caller whose repository has a quality tool names it.
+- **The path of the quality file.**
+- **A scratch directory for the quality helper.**
+
+The last three belong together: a caller names all of them or none.
+It names both paths outside the working tree, at a place its quality
+tool can read.
 
 A missing optional input is written as `none`.
 
@@ -36,8 +45,10 @@ The text under `## Work scope`, the sections `## Prepare the task`,
 `## Briefing` and `## Result report`, and the sections under
 `## Log sections` are copied from the interactive skills, which a
 person drives. The text under `## The findings file` is copied from
-the file that the skill of the reviewer includes as well. They are the
-included sections. Read them by these rules:
+the file that the skill of the reviewer includes as well, and the text
+under `## The quality file` from the file that a skill of a quality
+helper includes as well. They are the included sections. Read them by
+these rules:
 
 - **Nobody answers.** A run shows no question and no approval wait.
 - **Decide and record.** Where an included section offers a choice or
@@ -75,10 +86,12 @@ included sections. Read them by these rules:
   the caller between two phases is such a boundary as well: its result
   is read before the run goes on. The two steps of the caller inside
   the phase Review are boundaries of the same kind: the start of the
-  reviewer and the gate after a round. No call of a later phase is
-  sent together with a call of an earlier one, and no shell command
-  holds steps of two phases. A gate runs in a shell command of its
-  own, in a turn without a call that writes a file or commits.
+  reviewer and the gate after a round. So are the two steps of the
+  caller inside the phase Quality: the start of the quality helper and
+  the gate after the fixes. No call of a later phase is sent together
+  with a call of an earlier one, and no shell command holds steps of
+  two phases. A gate runs in a shell command of its own, in a turn
+  without a call that writes a file or commits.
 - **A stop ends the run.** `## What stops a run` lists the stops, and
   `## Blocked path` says how a stopped run ends: without a commit and
   with a report.
@@ -89,11 +102,11 @@ included sections. Read them by these rules:
 
 ## Phases
 
-Five phases, in this order: Brief, Implement, Log, Review and Commit.
-Their names are fixed, so that a caller can refer to them: a caller
-may place steps of its own between two phases, such as its gate
-between Implement and Log, and two steps inside the phase Review are
-the caller's.
+Six phases, in this order: Brief, Implement, Log, Review, Quality and
+Commit. Their names are fixed, so that a caller can refer to them: a
+caller may place steps of its own between two phases, such as its gate
+between Implement and Log, and two steps inside the phase Review and
+two inside the phase Quality are the caller's.
 
 1. **Brief.**
    - Resolve the roots. If `mode` is not `home`, stop.
@@ -152,9 +165,10 @@ the caller's.
    - Without a gate, run the task-local verification yourself.
 3. **Log.** Append the further own decisions, write `Result` and the
    four sections under `## Log sections`, and complete the front
-   matter with `gate` and `outcome`. The file of this phase holds no
-   heading `### Review findings`, not as a placeholder either: the
-   phase Review writes that section.
+   matter with `gate` and `outcome`. The file of this phase holds
+   none of the headings `### Review findings`, `### Quality result`
+   and `### Quality findings`, not as placeholders either: the phase
+   Review writes the first, and the phase Quality the other two.
 4. **Review.** Every run reviews: a reviewer, a helper with a fresh
    context that follows the skill `task-review`, reads the change
    once its log is complete and before it is committed. How a helper
@@ -181,7 +195,38 @@ the caller's.
    5. Sort every finding by the table of `## Sorting the findings`.
    6. Make the rounds of corrections, as that section says.
    7. Bring the log in line, as `## Task log` says for this phase.
-5. **Commit.**
+5. **Quality.** A quality helper, a helper with a fresh context that
+   follows the quality skill the caller names, has the quality tool of
+   the repository measure the change once the corrections of the
+   review have settled and before the commit. How a helper is started
+   is the caller's, and the run calls no quality tool itself. The
+   steps, in this order:
+   1. Where the caller names no quality skill: write the section
+      `Quality result` with the one line
+      `none: the caller names no quality skill`, and go on with the
+      phase Commit.
+   2. Remove a file that already lies at the path of the quality file.
+   3. Have the caller start the quality helper. The prompt to it holds
+      these four things, and nothing of what the run thinks of its
+      change:
+      - the quality skill, by its name and by the path of its file;
+      - the files to measure: the files that `Files Modified` lists as
+        `new` or `modified`, without the task log and without the
+        improvements register. `git show HEAD:<path>` prints the base
+        of a file marked `modified`; a file marked `new` has no base;
+      - the scratch directory;
+      - the path of the quality file.
+   4. Read the quality file. Take nothing from the answer of the
+      helper. A file that ends with the line `tool: failed` is a
+      quality tool that cannot be called: stop. A path without a file,
+      or a file that ends with neither `findings: <n>` nor
+      `tool: failed`, is a measurement without a quality file: stop.
+   5. Decide every finding by the table of `## The quality findings`.
+   6. Make the fixes, the verification and the second measurement, as
+      that section says.
+   7. Write the entries of the register, as that section says.
+   8. Bring the log in line, as `## Task log` says for this phase.
+6. **Commit.**
    - Compare `git status --short` with `Files Modified`. A changed
      file that belongs to the task is added to the log. Any other
      changed file stays unstaged and is not reverted. A listed file
@@ -238,7 +283,76 @@ caller's gate or, without one, the task-local verification.
   to fix after the second round is listed as open.
 - There is no third round, and the reviewer is called once, before
   the first.
-- After the last verification the run changes no file but the log.
+- After the last verification the phase Review changes no file but
+  the log.
+
+## The quality findings
+
+The phase Quality decides every finding of the quality file by its
+class:
+
+| Class | The run |
+|---|---|
+| `introduced` or `worsened` | fixes it, or accepts it with a concrete reason |
+| `existed` | adds it to the improvements register and leaves its code untouched |
+
+- The classes are those of the quality file; the run does not class
+  again, and it does not check a class against its diff. A class
+  outside its set counts as `introduced`, so that the run looks at the
+  finding.
+- A fix is the default, also for a function that the task did not set
+  out to change. It changes structure and no behavior: it moves or
+  splits code inside the files of the change, the tests stay as they
+  are, and no interface that other files use changes.
+- A `worsened` finding needs no more than its value at the base.
+- The run accepts a finding where the smallest fix would need more
+  than a fix may change, or would go against an instruction or a
+  criterion of the plan block. The reason says which of the two holds
+  and what the fix would take. "Out of scope" alone is no reason, and
+  neither is that the change did not touch the code of the finding.
+
+**Fixes and the second measurement.** A run makes one round of fixes
+and at most two measurements.
+
+- Without a finding to fix there is no verification and no second
+  measurement: the first measurement is the last.
+- After the fixes the verification runs: the caller's gate or, without
+  one, the task-local verification. Where it is not green, the run
+  repairs the fix that broke it or takes that fix back, and the
+  verification runs once more. A verification that is still not green
+  stops the run.
+- Then the run removes the quality file, and the caller starts the
+  quality helper again, with the same four things in its prompt. The
+  run reads the new file as it read the first.
+- A finding that the second measurement still classes as `introduced`
+  or `worsened` is accepted, with a reason that names the fix that did
+  not remove it. One the run had accepted keeps its reason, and one
+  that only the second measurement holds is accepted with a reason
+  that names the fix that brought it.
+- A `worsened` finding that was fixed stands there as `existed`: its
+  entry stays `fixed`, and it gets a line in the register.
+- There is no second round of fixes and no third measurement. After
+  the last measurement the run changes no file but the log and the
+  register.
+
+**The improvements register** is the file `improvements.md` in the doc
+root that `casefile root -v` reports.
+
+- An `existed` finding gets one line in the entry format of the
+  register, appended to it:
+
+  ```
+  - [ ] `<path>`, `<function>`: <category>, <what the tool reported>; measured before the change of the task — from task <N>, scope <scope> · source: <name of the quality skill>
+  ```
+
+  A finding of a file as a whole names no function.
+- `grep -n '<path>' <register>` prints the entries of a file. A
+  finding that the register already holds for the same file, function
+  and category adds no line.
+- A missing register is created with the heading
+  `# Improvements register`.
+- With a new line the register is a file of the task:
+  `Files Modified` lists it, and the commit holds it.
 
 ## What stops a run
 
@@ -266,9 +380,17 @@ Every stop of a run, in this one list:
   the line `findings: <n>`.
 - The verification is not green after the second round of
   corrections.
+- The quality tool cannot be called: the quality file ends with the
+  line `tool: failed`.
+- A measurement leaves no quality file: after the answer of the
+  quality helper the path holds no file, or a file that ends with
+  neither `findings: <n>` nor `tool: failed`.
+- The verification is not green after the repair of a fix of the
+  phase Quality.
 - The caller stops the run, between two phases or at one of its steps
-  inside the phase Review: such as after a gate that is not green
-  twice, or with a reviewer that cannot be started.
+  inside the phase Review or the phase Quality: such as after a gate
+  that is not green twice, or with a reviewer or a quality helper that
+  cannot be started.
 
 No stop:
 
@@ -299,6 +421,10 @@ message that names the channel. The report has three parts:
      that shows the stop, such as the path of the tracked log.
    - *A review without a findings file:* the path of the findings
      file, and the answer of the reviewer verbatim.
+   - *A quality tool that cannot be called:* the path of the quality
+     file, and its section `## Failed call` verbatim.
+   - *A measurement without a quality file:* the path of the quality
+     file, and the answer of the quality helper verbatim.
 3. **Proposal.** Where a changed plan lets the task finish: the plan
    change as task blocks, either the changed block of the task or the
    blocks `N.1`, `N.2` that split it. Otherwise one sentence on what
@@ -320,7 +446,8 @@ stop after that ends in the log as well: set `outcome: blocked`, write
 `gate` with the last verdict line of the caller or `none`, append the
 report as `### Blocked` after the last section the file holds, and
 leave the file untracked. A stop of the caller takes this path too,
-between two phases as inside the phase Review. A stop before the log
+between two phases as inside the phase Review or the phase Quality. A
+stop before the log
 exists writes no log: the report stands in the channel of the caller
 or in the final message, and nowhere else.
 
@@ -366,6 +493,8 @@ outcome: done                  # done | blocked
 ### Own decisions
 ### Result
 ### Review findings
+### Quality result
+### Quality findings
 ### Files Modified
 ### Test Evidence
 ### Acceptance Coverage
@@ -375,8 +504,10 @@ outcome: done                  # done | blocked
 - **Front matter.** Five flat fields, one line each, valid YAML. The
   phase Brief writes `stage`, `task` and `run`, the phase Log adds
   `gate` and `outcome`. `gate` is written in double quotes, because a
-  verdict line contains a colon followed by a space. The comments
-  above explain the fields and are not part of a log.
+  verdict line contains a colon followed by a space. It holds the
+  verdict line of the last gate run, also after a round of corrections
+  and after the fixes of the phase Quality. The comments above explain
+  the fields and are not part of a log.
 - **Briefing.** Written before the first code change and never
   rewritten afterwards. Its content and reading order are those of
   `## Briefing`, with a few short sentences per part. The runtime
@@ -426,6 +557,36 @@ outcome: done                  # done | blocked
   `Test Evidence` with the verdict line of the last gate run.
   `Briefing` is not rewritten, and `Own decisions` gets a further
   entry where a fix took a choice.
+- **Quality result.** The phase Quality writes this section, after
+  `Review findings`; before that phase the log holds no such heading.
+  One fenced block with the lines of the section `## Results` of the
+  last quality file, copied as they stand: per file its path and the
+  answer of the tool, or `not measured` with the reason. A run without
+  a quality skill writes the line
+  `none: the caller names no quality skill` in place of the block.
+- **Quality findings.** Written with it, after `Quality result`. One
+  entry per finding, with its ID; `none` when no measurement held a
+  finding:
+
+  ```
+  - **Q1** (fixed) — `src/app/issue.ts:24-44` — Deep, Nested Complexity in `matchIssues`: Nesting depth = 5 conditionals, introduced. Fix: the inner loop is the new function `matchesTerm`; the second measurement holds no finding of the file.
+  - **Q2** (accepted) — `src/app/board.ts:80-171` — Large Method in `render`: LoC = 92, before LoC = 75, worsened. Reason: the smallest fix splits a function that three other files call, which changes an interface they use.
+  - **Q3** (registered) — `src/app/board.ts:12-60` — Complex Method in `resolveIds`: cc = 16, existed. Register: added.
+  ```
+
+  The state is one of `fixed`, `accepted` and `registered`. An entry
+  holds the place, what the tool reported and the class, then the fix,
+  the reason, or what happened in the register: `added` or
+  `already there`. The entries are the findings of the first
+  measurement, in its order and with its IDs; a finding that only the
+  second measurement holds follows them with the next number. A run
+  without a quality skill writes no section `Quality findings`.
+- **What the phase Quality brings in line.** The sections
+  `Quality result` and `Quality findings`; `Result`, `Files Modified`
+  and `Test Evidence` where a fix or the register changed what they
+  say; `gate` and `Test Evidence` with the verdict line of the last
+  gate run. `Briefing` is not rewritten, and `Own decisions` gets a
+  further entry where a fix took a choice.
 - **Shared sections.** The four sections under `## Log sections`.
 - **Blocked.** Only the log of a stopped run holds `outcome: blocked`
   and a section `### Blocked`; `## Blocked path` says how both are
@@ -434,11 +595,16 @@ outcome: done                  # done | blocked
   `Runtime model` section, files read, a review focus, open issues
   with a promotion rule, the git state, sessions, session markers,
   merge rules.
-- **Size.** Orientation: at most 6 KB.
+- **Size.** Orientation: at most 6 KB, without the section
+  `Quality result`.
 
 ## The findings file
 
 {{ include unattended/findings-file.md }}
+
+## The quality file
+
+{{ include unattended/quality-file.md }}
 
 {{ include skills/start-task/SKILL.md from "## Prepare the task" until "<!-- shared-block-end" }}
 
