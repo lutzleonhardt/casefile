@@ -58,7 +58,7 @@ these rules:
 - **Inputs come from the prompt.** This skill reads no skill
   arguments.
 - **The plan block is the whole task.** The run fetches no issue, no
-  comment and no linked page.
+  comment and no linked page, and it follows no link of the plan.
 - **The history may hold one commit.** The workspace of a run can be a
   clone of depth 1. A task is closed when its log is tracked. Where an
   included step reads `git log`, take what it shows as context and
@@ -482,6 +482,14 @@ The cases that stop a run:
 
 The cases that do not stop a run:
 
+- **The blocks above the tasks.** The preamble may hold
+  `## Decisions` and `## Open questions`. Both are context of the
+  plan, and the task block is written on them. An open question is no
+  stop and no choice of the run: the block holds its proposal as an
+  instruction. What a run builds on a proposal or on a decision of
+  the plan gets no entry under `Own decisions`. `## Comments read` at
+  the end of a plan is the memory of the plan runs and no part of a
+  task block.
 - **More relevant logs than the cap.** The cap holds, and the briefing
   names the unread candidates.
 - **A task block without a quick functional check.** The run writes

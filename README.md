@@ -316,7 +316,7 @@ waiting. Those variants live in `unattended/`:
 
 | Skill | Job |
 |---|---|
-| `plan-run` | Plan the spec from the prompt, and the comments on the work where a caller hands them over: writes `plan.md` and a creation log with the run's own decisions, and the plan names every comment it read. Presents no draft and does not commit. |
+| `plan-run` | Plan the spec from the prompt, and the comments on the work where a caller hands them over: writes `plan.md` and a creation log with the run's own decisions. Above its first task the plan holds the blocks `Decisions` and `Open questions`, what a comment decided and every question on behavior with the answer the run proposes, and at its end it names every comment it read. Presents no draft and does not commit. |
 | `task-run` | Execute one task of the plan in six phases: Brief writes the briefing into the task log before the first code change, Implement makes the change, Log adds the result and the run's own decisions, Review has a reviewer read the change and fixes the findings that a fixed table sorts as to fix, Quality has a quality helper measure the change and fixes or accepts what the change made, Commit lands code and log as one commit `task-<N>:`. |
 | `task-review` | Review the uncommitted change of a task: a reviewer, a helper with a fresh context, reads the change and its log and writes a findings file, with a place, a claim, a trigger and four ratings per finding. It changes no file of the repository. |
 | `task-quality` | Measure the uncommitted change of a task: a quality helper, a helper with a fresh context, has the quality tool of the repository measure each source file of the change, classes every finding as `introduced`, `worsened` or `existed` by a second measurement of the file at its base, and writes a quality file. It changes no file of the repository. |
@@ -387,6 +387,21 @@ caller wanted measured and that nothing measured.
     word, `grep -cwF`, so that a link which is the start of a longer
     one does not count as named. A run with nothing to change writes
     no file.
+  - Fixed names in a plan of `plan-run`: the two headings
+    `## Decisions` and `## Open questions` above the first `## Task`
+    heading, each with its entries or the one line `none`. An entry is
+    one line. Its head is `- **PD-<NN>** — ` for a decision and
+    `- **OQ-<NN>** — ` for a question, and a replaced decision has
+    `(replaced by PD-<MM>)` behind its ID. A decision ends with
+    `From:` and the link of its comment as handed over. A question
+    names `Proposal:` with the answer the run proposes, and both name
+    `Tasks:`. The line of a comment under `## Comments read` names the
+    IDs of its entries next to its tasks.
+  - A question on behavior is asked at the plan and not left to a
+    task: the task blocks are written on the proposals, so whoever
+    starts the tasks accepts them. A recorded decision holds against a
+    later edit of the spec; a comment changes it, and such an edit
+    does not.
   - The findings file is the contract between a reviewer and a run:
     the reviewer writes it to a path the caller names, outside the
     working tree, and its last line is the number of its findings.

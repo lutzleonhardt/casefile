@@ -137,19 +137,25 @@ session transcripts; it is never a target for plans, logs, or docs.
    bug: find the real one or rewrite the task. A task that fans out
    past about ten files is cut again. The written plan contains only
    resolved locations.
-   Settle for each new comment what becomes of it, and draft its line
-   of `## Comments read`: the tasks it changes or adds, or `no change:`
-   with the reason.
+   Write every question on behavior as an entry of
+   `## Open questions`, with the answer the run proposes, and write
+   the blocks of the tasks on the proposals. The section "Questions on
+   behavior" says what such a question is.
+   Settle for each new comment what becomes of it, and draft its
+   entries of `## Decisions` and its line of `## Comments read`: the
+   entries and the tasks it changes or adds, or `no change:` with the
+   reason.
    Close the phase with one line that names the end this run has
    reached, by the section "The ends of a run":
    `End of this run: <write | nothing to change | stop>`, with the
    reason in a few words.
 3. **Write.** A run with nothing to change writes neither file. Every
-   other run writes `docs/work/<scope>/plan.md`, with the section
-   `## Comments read` where it read a new comment, and the creation
-   log; create their directories if they do not exist. End by naming
-   the files written. Do not commit: the caller does, with a subject
-   of its own or `plan: <spec title>`.
+   other run writes `docs/work/<scope>/plan.md`, with the two blocks
+   above its first task and with the section `## Comments read` where
+   it read a new comment, and the creation log; create their
+   directories if they do not exist. End by naming the files written.
+   Do not commit: the caller does, with a subject of its own or
+   `plan: <spec title>`.
 
 ## Where the format rules expect a person
 
@@ -178,6 +184,69 @@ order of the headings. What follows for the format rules:
   earlier task has landed.
 - **No sizing from the history.** The rule that sizes tasks from the
   history of the branch does not apply.
+- **No question left to a task.** A block leaves no choice on behavior
+  to its run. The section "Questions on behavior" says where such a
+  choice goes.
+
+## The two blocks
+
+A plan a run writes holds two blocks after the flexibility clause and
+before the first task heading, in this order:
+
+```
+## Decisions
+
+- **PD-01** — 2026-12-14 — The estimate field marks an invalid value as the dialog does. Tasks: 6. From: https://example.org/issues/55#issuecomment-123
+- **PD-02** — 2026-12-15 — An estimate of 0 counts as no estimate. Tasks: 5. Answers OQ-02. From: https://example.org/issues/55#issuecomment-125
+
+## Open questions
+
+- **OQ-01** — What does the estimate field do with an invalid value on blur? Proposal: it goes back to the value of the issue. Tasks: 2.
+```
+
+- Both blocks stand in every plan a run writes. A block without an
+  entry holds the one line `none`.
+- An entry is one line of the file, without a line break, in the words
+  of the run: one sentence on what holds, without a quoted passage of
+  a comment, a mention of a person or a further link.
+- `PD-<NN>` and `OQ-<NN>` are counters of the plan with two digits,
+  each from `01`. An ID is never reused. The next one is one above the
+  highest the plan holds, the IDs that an entry names included.
+- A decision holds, in this order: the date of its comment, or of the
+  run where the caller gave none; what holds; `Tasks:` with the tasks
+  that carry it, or `none`; and `From:` with the link of the comment
+  as the caller handed it over. `From:` and the link are the last part
+  of the line.
+- Before `From:` an entry may say `Answers OQ-<NN>.` or
+  `Replaces PD-<NN>.`. A replaced entry keeps its text and its place,
+  and its head becomes `- **PD-<NN>** (replaced by PD-<MM>) — …`.
+- A question holds the question in one sentence, `Proposal:` with the
+  answer the run gives, and `Tasks:` with the tasks that build that
+  answer.
+- Every new comment that changes what the work is to do gets at least
+  one entry of `Decisions`.
+- The two blocks do not count for the 30 lines of the preamble.
+
+## Questions on behavior
+
+A question on behavior is a choice that changes what a user of the
+application sees or what a caller of the code gets, and that neither
+the spec nor a comment nor the plan settles. Whether a part is built
+that the spec calls optional is such a choice.
+
+- Each one is asked at the plan, as an entry of `## Open questions`
+  with a proposal, and the task blocks are written on the proposals.
+  The tasks can start without an answer: whoever starts them accepts
+  the proposals, and the plan does not change for that.
+- No task block leaves such a question to its run. An instruction is
+  one a run follows as it stands: none is optional, and none offers a
+  choice on behavior. Three forms a block never holds, each from a
+  real plan: "reset to the issue's value or an error mark; record the
+  choice in the task log", "counts as no estimate unless the
+  implementer decides otherwise", "optional polish".
+- No question: the cut into tasks, the place of new code, a name, and
+  a choice between implementations with the same behavior, which
+  stays the task run's.
 
 ## Comments read
 
@@ -187,15 +256,16 @@ section, after `## Cross-Cutting Acceptance`:
 ```
 ## Comments read
 
-- https://example.org/issues/55#issuecomment-123 — 2026-12-14 — Task 6
-- https://example.org/pull/57#discussion_r456 — 2026-12-15 — Task 3, Task 7
+- https://example.org/issues/55#issuecomment-123 — 2026-12-14 — PD-01, Task 6
+- https://example.org/pull/57#discussion_r456 — 2026-12-15 — OQ-03, Task 7
 - https://example.org/issues/55#issuecomment-124 — 2026-12-15 — no change: thanks, wants nothing
 ```
 
 - One line per comment the run read as new: the link as handed over,
   the date of the comment, or of the run where the caller gave none,
-  and what became of it. That is the tasks it changed or added, or
-  `no change:` with the reason in a few words.
+  and what became of it. That is the IDs of the entries it led to
+  next to the tasks it changed or added, as in `PD-01, Task 6` or
+  `OQ-03, Task 7`, or `no change:` with the reason in a few words.
 - The section is append-only: a line never changes and never leaves
   the plan.
 - A plan no run has read a comment for has no such section.
@@ -205,6 +275,12 @@ section, after `## Cross-Cutting Acceptance`:
 A new comment holds against the text of the spec. Of two new comments
 the later one holds, and the line of the earlier one says `no change:`
 with that reason.
+
+A new comment holds against a recorded decision: it gets an entry of
+its own with `Replaces PD-<NN>.`, and the older entry is marked as
+replaced. A recorded decision holds against the text of the spec in
+every later run. The spec may be the text that a comment corrected, so
+a decision is changed by a comment and not by an edit of the spec.
 
 ## Fresh plan
 
@@ -246,7 +322,15 @@ the new comments. It never rebuilds a plan from all comments:
   ID. A criterion of a closed task, and an `XC` item a closed task
   contributes to, keep their text; a changed invariant gets a new ID.
   The `Touches` line of an `XC` item may grow by a new task.
-- The preamble changes only where the changed spec requires it.
+- A comment that answers an open question: the question leaves its
+  block, and `Decisions` gets an entry with `Answers OQ-<NN>.`. Where
+  the answer is the proposal, the tasks stay. Where it differs, an
+  open task built on the proposal is rewritten; a closed one stays,
+  and a new task behind the closed ones brings the behavior the answer
+  wants.
+- A plan without the two blocks gets them with its first amendment.
+- The preamble changes only where the changed spec or a decision
+  requires it.
 
 ## The ends of a run
 
@@ -280,10 +364,11 @@ nothing to change appends none. The entry holds:
 - for an amendment, one line per task that was kept as closed,
   changed, added or removed, and each AC ID whose text changed.
 
-An own decision is a choice the spec left open that changes what a
-task has to deliver or how the work is cut. A choice between
-implementations is left to the task run, and a restated rule of the
-spec is no decision.
+An own decision is a choice the spec left open that changes how the
+work is cut or where it lands, and no behavior. A choice that changes
+behavior is a question of the plan and no entry of this log. A choice
+between implementations is left to the task run, and a restated rule
+of the spec is no decision.
 
 ## Task-sizing rules (apply to EACH task)
 
@@ -480,5 +565,6 @@ Good examples:
 > derived from the current git branch. A task that cannot be finished
 > gets no commit; its run reports why and proposes a changed plan.
 
-The clause stands in the preamble of the plan. Every task run reads
-the preamble, so the clause tells it how a task is closed.
+The clause stands in the preamble of the plan, and the two blocks
+follow it. Every task run reads the preamble, so the clause tells it
+how a task is closed.
