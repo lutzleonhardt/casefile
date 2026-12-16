@@ -41,14 +41,19 @@ for its runs, and the tool holds the credential: a helper sees none.
   {"score": 9.09,
    "review": [{"category": "Deep, Nested Complexity",
                "functions": [{"title": "matchIssues", "details": "Nesting depth = 7 conditionals",
-                              "start-line": 24, "end-line": 44}],
-               "description": "…"}]}
+                              "start-line": 24, "end-line": 44, "url": ""}],
+               "description": "…", "indication": 3}]}
   ```
 
   A file without a finding answers `{"score":10.0,"review":[]}`.
 - **A `title` may end with a line,** as in `parseFilter:9`: the
   function is the name before the colon, and the quality file names
   it without the line.
+- **A `title` may hold a class,** as in `IssueUrgencyUtil.score`: the
+  function is the title as it stands, and the quality file names it
+  so.
+- **An entry may hold further keys,** such as `url` and `indication`:
+  the helper copies them with the answer and reads none of them.
 - **A category without `functions`** is one finding of the file as a
   whole. The sentence of its `description` that holds a value of the
   file stands in for its `details`, such as "In this module, 83 % of
@@ -88,12 +93,15 @@ for its runs, and the tool holds the credential: a helper sees none.
 2. **Pick the files.** A file of source code is measured. Any other
    file of the prompt is listed as `not measured`, with the reason: a
    document, configuration, data, a lockfile, generated output.
-3. **Measure each file as the change left it,** one call per file.
+3. **Measure each file as the change left it,** one call per file and
+   one call at a time: the answer of a call is read before the next
+   call is sent, and no turn holds two calls of the tool.
 4. **Measure the base** of every modified file whose answer holds a
-   finding: write it with `git show HEAD:<path>` to
-   `<scratch directory>/base/<path>`, and call the tool with that
-   path. A new file has no base, and a file without a finding needs
-   none.
+   finding. Write the copy first, with `git show HEAD:<path>` to
+   `<scratch directory>/base/<path>`. Call the tool with that path
+   once the command that wrote the copy has returned, never in the
+   turn of that command. A new file has no base, and a file without a
+   finding needs none.
 5. **Class every finding** by the rules of `## The quality file`. Two
    findings are the same one where their category and their function
    agree; where several agree, they pair in the order of their lines.
@@ -111,7 +119,8 @@ for its runs, and the tool holds the credential: a helper sees none.
   answer says that the type of the file is not supported, the file is
   listed as `not measured`, with that reason.
 - **Any other call that fails** is repeated once, before any other
-  call. Where it fails again, the tool cannot be called.
+  call: with one call at a time, the repeat is the next call of the
+  helper. Where it fails again, the tool cannot be called.
 - **A tool that cannot be called:** the helper measures no further
   file. It writes the quality file in the form that
   `## The quality file` shows for this case, with the path of the call

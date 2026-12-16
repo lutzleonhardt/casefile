@@ -163,6 +163,10 @@ two inside the phase Quality are the caller's.
      holds, the briefing gets the diagram; where none holds, it gets
      the sentence that `## Task log` gives for a briefing without a
      diagram.
+   - Run `mkdir -p docs/work/<scope>/task-log`, in a call of its own.
+     It creates the directory of the log where it is missing: a plan
+     that reached its branch without a plan run brings none. Read the
+     result of the command before the call that writes the log.
    - Then write the log file: the front matter fields `stage`, `task`
      and `run`, the title, the section `Briefing`, and the section
      `Own decisions` with the differences from the Key Locations
