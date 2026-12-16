@@ -393,7 +393,8 @@ caller wanted measured and that nothing measured.
     one line. Its head is `- **PD-<NN>** — ` for a decision and
     `- **OQ-<NN>** — ` for a question, and a replaced decision has
     `(replaced by PD-<MM>)` behind its ID. A decision ends with
-    `From:` and the link of its comment as handed over. A question
+    `From:` and the link of its comment as handed over, or with
+    `From: run` where the run decided. A question
     names `Proposal:` with the answer the run proposes, and both name
     `Tasks:`. The line of a comment under `## Comments read` names the
     IDs of its entries next to its tasks.
@@ -402,6 +403,15 @@ caller wanted measured and that nothing measured.
     starts the tasks accepts them. A recorded decision holds against a
     later edit of the spec; a comment changes it, and such an edit
     does not.
+  - A caller whose tasks start without a person reading the plan
+    first gives `plan-run` the line `Plan reader: nobody` in the
+    prompt. The run then decides every question itself: each proposal
+    becomes an entry of `## Decisions`, the questions the plan held
+    included, and `## Open questions` holds `none`. Such a decision of
+    a run ends with `From: run`, and one of a human ends with the link
+    of a comment, so the last part of the line tells them apart.
+    Without the line, or with another value in it, the questions stay
+    open.
   - The findings file is the contract between a reviewer and a run:
     the reviewer writes it to a path the caller names, outside the
     working tree, and its last line is the number of its findings.

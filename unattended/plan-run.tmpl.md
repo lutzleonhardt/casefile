@@ -29,6 +29,9 @@ They come from the prompt:
   - for a comment on a line of a change: the path and the line, and
     the excerpt of the diff it stands on, where the caller has it;
   - for a reply: the link of the comment it answers.
+- Optional: **the line `Plan reader: nobody`**. A caller gives it when
+  the tasks of the plan start without a person reading the plan first.
+  The section "A plan nobody reads" says what a run does with it.
 
 The link of a comment is a string of the caller's. The run compares it
 and copies it character for character; it never builds, shortens or
@@ -123,7 +126,9 @@ sections. Read them by these rules:
    Write every question on behavior as an entry of
    `## Open questions`, with the answer the run proposes, and write
    the blocks of the tasks on the proposals. The section "Questions on
-   behavior" says what such a question is.
+   behavior" says what such a question is. With the line
+   `Plan reader: nobody` among the inputs, write no question: the
+   section "A plan nobody reads" says what becomes of each proposal.
    Settle for each new comment what becomes of it, and draft its
    entries of `## Decisions` and its line of `## Comments read`: the
    entries and the tasks it changes or adds, or `no change:` with the
@@ -147,7 +152,9 @@ sections. Read them by these rules:
 - **A predecessor scope.** Add a `Predecessor:` line only when the
   spec names the scope.
 - **Plan approval.** Where the format rules call a plan approved or
-  accepted, a run reads: the plan is written.
+  accepted, a run reads: the plan is written. A person reads it before
+  its tasks start, unless the caller says otherwise; the section
+  "A plan nobody reads" covers that case.
 
 ## A plan for runs
 
@@ -180,7 +187,7 @@ before the first task heading, in this order:
 ## Decisions
 
 - **PD-01** — 2026-12-14 — The estimate field marks an invalid value as the dialog does. Tasks: 6. From: https://example.org/issues/55#issuecomment-123
-- **PD-02** — 2026-12-15 — An estimate of 0 counts as no estimate. Tasks: 5. Answers OQ-02. From: https://example.org/issues/55#issuecomment-125
+- **PD-02** — 2026-12-15 — An estimate of 0 counts as no estimate. Tasks: 5. Answers OQ-02. From: run
 
 ## Open questions
 
@@ -198,8 +205,10 @@ before the first task heading, in this order:
 - A decision holds, in this order: the date of its comment, or of the
   run where the caller gave none; what holds; `Tasks:` with the tasks
   that carry it, or `none`; and `From:` with the link of the comment
-  as the caller handed it over. `From:` and the link are the last part
-  of the line.
+  as the caller handed it over, or with the word `run` for a decision
+  of the run. `From:` and its value are the last part of the line.
+- A decision of the run is one the run takes itself, by the section
+  "A plan nobody reads". Its date is the date of the run.
 - Before `From:` an entry may say `Answers OQ-<NN>.` or
   `Replaces PD-<NN>.`. A replaced entry keeps its text and its place,
   and its head becomes `- **PD-<NN>** (replaced by PD-<MM>) — …`.
@@ -230,6 +239,26 @@ that the spec calls optional is such a choice.
 - No question: the cut into tasks, the place of new code, a name, and
   a choice between implementations with the same behavior, which
   stays the task run's.
+
+## A plan nobody reads
+
+A caller whose tasks start right after the plan run has nobody who
+reads the open questions. It says so with the line
+`Plan reader: nobody` among the inputs, and the run then takes every
+proposal as decided:
+
+- A question the run would write becomes an entry of `## Decisions`
+  in its place: the date of the run, what holds, `Tasks:`, and
+  `From: run` as the last part. It uses no `OQ` ID.
+- Every entry the plan holds under `## Open questions` becomes an
+  entry of `## Decisions` as well, with `Answers OQ-<NN>.` before
+  `From: run`. The block of the questions then holds `none`.
+- A comment that answers a question stays a decision of that comment,
+  with its link.
+- The task blocks are the same either way: they are written on the
+  proposals.
+- Without the line, or with another value in it, a person reads the
+  plan and the questions stay open.
 
 ## Comments read
 
@@ -349,7 +378,8 @@ nothing to change appends none. The entry holds:
 
 An own decision is a choice the spec left open that changes how the
 work is cut or where it lands, and no behavior. A choice that changes
-behavior is a question of the plan and no entry of this log. A choice
+behavior stands in the plan and is no entry of this log: as a question,
+or as a decision of the run where nobody reads the plan. A choice
 between implementations is left to the task run, and a restated rule
 of the spec is no decision.
 
