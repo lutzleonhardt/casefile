@@ -184,6 +184,22 @@ order of the headings. What follows for the format rules:
   someone watches. It names a command that exists in the repository
   or that the spec gives; where the task creates the command, it says
   what is run and what result is expected.
+- **Visual check.** Every task block has one more line after the quick
+  functional check:
+  `**Visual check** — <where to go in the application>: <what is to be seen there>`,
+  or `**Visual check** — none` for a task that changes nothing a user
+  sees.
+  - Where to go is a place a person reaches in the running
+    application: a route, a view, or a dialog with the way to open it.
+    A route is written as its path, such as `/project/board`, without
+    a host and a port.
+  - What is to be seen is one state that the task brings. The line
+    names no test and no command, and one line names one state.
+  - A caller looks once, at the finished work. No task run executes
+    the line; the quick functional check stays what a run executes.
+  - Every block this run writes or rewrites has the line. A block that
+    stays as it is, a closed one or an open one that nothing touches,
+    keeps its text: a task from before this rule has no such line.
 - **No gate of the caller.** The plan names no gate and no pipeline of
   the caller, neither in the preamble nor as a criterion.
 - **Every earlier task has landed when a task starts.** `Depends on`
