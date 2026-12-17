@@ -195,8 +195,13 @@ order of the headings. What follows for the format rules:
     a host and a port.
   - What is to be seen is one state that the task brings. The line
     names no test and no command, and one line names one state.
-  - A caller looks once, at the finished work. No task run executes
-    the line; the quick functional check stays what a run executes.
+  - Where the application does not start in that state, the line names
+    the input that brings it, such as a value entered in a dialog. A
+    state that no input of the application brings is a question on
+    behavior: its proposal says which data a task adds, or that the
+    task has no visual check.
+  - The caller looks at the line, and no run executes it by itself; the
+    quick functional check stays what a run executes.
   - Every block this run writes or rewrites has the line. A block that
     stays as it is, a closed one or an open one that nothing touches,
     keeps its text: a task from before this rule has no such line.

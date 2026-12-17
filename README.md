@@ -419,11 +419,15 @@ caller wanted measured and that nothing measured.
     has two forms. A task that changes what a user sees names where
     to go in the application and what is to be seen there, separated
     by a colon: a route as its path, without a host and a port, and
-    one state per line. Any other task has `none`. No kit skill
-    executes the line: a task run starts no application and no
-    browser for it, so a caller that wants a picture of a change
-    takes it itself, at the finished work. A block from before this
-    rule has no such line.
+    one state per line. Where the application does not start in that
+    state, the line names the input that brings it. Any other task
+    has `none`. No kit skill executes the line by itself: the look
+    and a picture of the change are the caller's, and without a step
+    of its caller a task run starts no application and no browser
+    for the line. A caller may place a step for the check between
+    the phases Implement and Log of a task run, and the log then
+    holds one line on it under `Test Evidence`. A block from before
+    this rule has no such line.
   - The findings file is the contract between a reviewer and a run:
     the reviewer writes it to a path the caller names, outside the
     working tree, and its last line is the number of its findings.

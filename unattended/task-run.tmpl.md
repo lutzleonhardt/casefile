@@ -485,9 +485,11 @@ The cases that do not stop a run:
   server someone watches.** The briefing names what the run executes
   instead, and `Result` reports the check of the block as not run,
   with the reason.
-- **A line `Visual check` in the task block.** It is the caller's, for
-  a look at the finished work. The run executes none, starts no
-  application and no browser for it, and reports none under `Result`.
+- **A line `Visual check` in the task block.** It is the caller's.
+  Without a step of the caller for it, the run executes none, starts
+  no application and no browser for it, and reports none. Where the
+  caller places such a step between the phases Implement and Log,
+  `Test Evidence` says in one line what that step found.
 
 ## Task log
 
