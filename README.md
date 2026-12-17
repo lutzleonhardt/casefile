@@ -409,9 +409,11 @@ caller wanted measured and that nothing measured.
     becomes an entry of `## Decisions`, the questions the plan held
     included, and `## Open questions` holds `none`. Such a decision of
     a run ends with `From: run`, and one of a human ends with the link
-    of a comment, so the last part of the line tells them apart.
-    Without the line, or with another value in it, the questions stay
-    open.
+    of a comment, so the last part of the line tells them apart. A
+    decision that ends with the link of a comment holds what that
+    comment settles, and what a run chose beyond it is an entry of its
+    own. Without the line, or with another value in it, the questions
+    stay open.
   - Every task block that `plan-run` writes has a line that starts
     with `**Visual check** — `, after the quick functional check. It
     has two forms. A task that changes what a user sees names where

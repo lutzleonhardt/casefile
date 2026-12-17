@@ -219,12 +219,13 @@ before the first task heading, in this order:
 ```
 ## Decisions
 
-- **PD-01** — 2026-12-14 — The estimate field marks an invalid value as the dialog does. Tasks: 6. From: https://example.org/issues/55#issuecomment-123
-- **PD-02** — 2026-12-15 — An estimate of 0 counts as no estimate. Tasks: 5. Answers OQ-02. From: run
+- **PD-01** — 2026-12-14 — The estimate field marks an invalid value as the dialog does. Tasks: 6. Answers OQ-01. From: https://example.org/issues/55#issuecomment-123
+- **PD-02** — 2026-12-15 — The board card shows the time remaining of an issue. Tasks: 7. From: https://example.org/pull/57#discussion_r457
+- **PD-03** — 2026-12-15 — The card shows a time remaining of 0 as well. Tasks: 7. From: run
 
 ## Open questions
 
-- **OQ-01** — What does the estimate field do with an invalid value on blur? Proposal: it goes back to the value of the issue. Tasks: 2.
+- **OQ-02** — What does the card show for an issue without an estimate? Proposal: the time remaining alone. Tasks: 8.
 ```
 
 - Both blocks stand in every plan a run writes. A block without an
@@ -249,7 +250,12 @@ before the first task heading, in this order:
   answer the run gives, and `Tasks:` with the tasks that build that
   answer.
 - Every new comment that changes what the work is to do gets at least
-  one entry of `Decisions`.
+  one entry of `Decisions`. An entry with the link of a comment says
+  what the comment settles and no more: no case and no detail that the
+  comment does not name. A choice on behavior that the comment leaves
+  open is a question on behavior, with an entry of its own: under
+  `## Open questions`, or with the line `Plan reader: nobody` as a
+  decision that ends with `From: run`.
 - The two blocks do not count for the 30 lines of the preamble.
 
 ## Questions on behavior
